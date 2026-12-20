@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мэр Бишкека</title>
+<meta name="description" content="Браузерная стратегия: станьте мэром Бишкека и решайте реальные проблемы города на 3D-карте">
+<meta property="og:title" content="Мэр Бишкека">
+<meta property="og:description" content="Станьте мэром Бишкека и решайте реальные проблемы города на 3D-карте">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8e8ec;--card:#fff;--soft:#f3f3f6;--soft2:#ebebf0;--ink:#141418;--mute:#8a8a96;--line:#e6e6ec;--acc:#0a64ad;--acc2:#e7f0fa;--good:#1f9d55;--bad:#e5384f;--warn:#e08a00;--goodbg:#e6f5ec;--badbg:#fde8eb;--warnbg:#fff3dc}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:40px;border-radius:999px}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.4}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:fixed;inset:0;padding:16px;display:grid;grid-template-columns:370px minmax(0,1fr) 370px;gap:16px}
+.panel{background:var(--card);border-radius:28px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.mute{color:var(--mute)}
+/* левая панель */
+.left{display:flex;flex-direction:column;padding:20px;gap:14px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:40px;height:48px;object-fit:contain}
+.brand h1{font-size:20px}
+.brand small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.tabs{display:flex;flex-direction:column;gap:4px}
+.tabs button{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:46px;text-align:left;font-weight:500;transition:background-color .15s}
+.tabs button:hover{background:var(--soft)}
+.tabs button.on{background:var(--acc);color:#fff}
+.tabs button i{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;min-width:24px;height:24px;border-radius:12px;display:grid;place-items:center;background:var(--acc2);color:var(--acc);padding:0 7px}
+.tabs button.on i{background:rgba(255,255,255,.22);color:#fff}
+.tabs button i.hot{background:var(--bad);color:#fff}
+.tabs button i:empty{display:none}
+.tabc{flex:1;overflow:auto;margin:0 -8px;padding:0 8px 8px;border-top:1px solid var(--line);padding-top:14px}
+.tabc h3{font-size:15px;margin-bottom:4px}
+.tabc .lead{font-size:13px;color:var(--mute);margin:0 0 12px}
+/* показатели */
+.m{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:18px;background:var(--soft);margin-bottom:6px;transition:.2s;position:relative}
+.m .ic{grid-row:span 2;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.m b{font-weight:600;font-size:14px}
+.m small{color:var(--mute);font-size:12px;grid-column:2}
+.m .v{grid-row:span 2;font-size:26px;font-weight:600;letter-spacing:-.02em;transition:color .5s}
+.m .bar{grid-column:1/-1;height:4px;border-radius:4px;background:#e2e2e8;overflow:hidden;margin-top:6px}.m .bar i{display:block;height:100%;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.m .pv{position:absolute;right:10px;top:-8px;font-style:normal;font-size:12px;font-weight:700;background:#fff;border-radius:10px;padding:1px 8px;box-shadow:0 2px 8px rgba(0,0,0,.12);opacity:0;transition:.2s}
+.m.pvon{background:var(--acc2)}.m.pvon .pv{opacity:1}
+.m.low .v{animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.45}}
+/* проекты */
+.pj{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start;padding:14px;border-radius:18px;background:var(--soft);margin-bottom:8px}
+.pj .pe{font-size:20px;width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center}
+.pj .pt{min-width:0}
+.pj b{display:block;font-weight:600;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.pj small{display:block;color:var(--mute);font-size:12px;line-height:1.4;margin-top:3px}
+.pj .pf{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.pj .pf .lbl{color:var(--mute);font-size:12px}
+.pj button{min-height:34px;padding:0 14px;font-size:13px;font-weight:600;background:var(--ink);color:#fff;white-space:nowrap;flex:none}
+.pj .st{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap;flex:none}
+.pj .st.up{background:var(--goodbg);color:var(--good)}.pj .st.w{background:var(--warnbg);color:var(--warn)}
+.ben{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;font-size:12px;font-weight:600;align-items:center}
+.ben span{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#fff}
+.ben .up{color:var(--good)}.ben .dn{color:var(--bad)}.ben .lbl{background:none;color:var(--mute);font-weight:500;padding-left:0}
+.ben svg.i{width:13px;height:13px}
+.pbar{grid-column:1/-1;height:4px;border-radius:4px;background:#ece3cf;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--warn)}
+.pj.done{background:var(--goodbg)}
+/* письма */
+.lt{padding:14px;border-radius:18px;background:var(--soft);margin-bottom:8px;animation:in .4s both}
+.lt header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lt .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff;flex:none}
+.lt header b{font-size:13px;font-weight:600;display:block}.lt header small{font-size:12px;color:var(--mute)}
+.lt .tg{margin-left:auto;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.lt p{margin:0 0 10px;font-size:14px;line-height:1.45}
+.lt .acts{display:flex;flex-direction:column;gap:6px}
+.lt .acts button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:#fff;border-radius:14px;padding:8px 12px;min-height:40px;font-size:13px;font-weight:500;border:1px solid transparent}
+.lt .acts button:hover{border-color:var(--acc)}
+.lt .fx{font-size:12px}.lt .acts button>span:first-child{line-height:1.35}
+.lt.urgent{background:var(--badbg);box-shadow:inset 0 0 0 2px var(--bad)}
+.ans{background:var(--goodbg);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.logi{font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)}.logi small{display:block;color:var(--mute);font-size:11px}
+/* карта */
+.center{position:relative;overflow:hidden;padding:0}
+#map{position:absolute;inset:0}
+.mapbar{position:absolute;z-index:3;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.mapbar>*{pointer-events:auto}
+.where{flex:none;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-radius:999px;padding:8px 18px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.where b{font-weight:600;font-size:16px;white-space:nowrap}.where small{color:var(--mute);margin-left:8px;font-size:13px}
+.months{margin-left:auto;display:flex;gap:2px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-radius:999px;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.months span{font-size:12px;font-weight:500;color:var(--mute);padding:6px 8px;border-radius:999px}
+.months span.p{color:var(--ink)}
+.months span.c{background:var(--acc);color:#fff;font-weight:600}
+.mapchips{position:absolute;z-index:3;left:14px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.chip.bad{background:#2a1d18;color:#ffd9a0}
+.chip[hidden]{display:none}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.crisis{position:absolute;z-index:3;right:14px;bottom:62px;background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.12);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;cursor:pointer;width:min(330px,calc(100% - 28px));animation:in .5s both}
+.crisis[hidden]{display:none}
+.crisis .ce{grid-row:span 3;font-size:26px;width:46px;height:46px;border-radius:14px;background:var(--warnbg);display:grid;place-items:center}
+.crisis b{font-weight:600;font-size:14px}.crisis span{font-size:12px;color:var(--mute)}
+.crbar{height:6px;border-radius:6px;background:#f1e6d3;overflow:hidden}.crbar i{display:block;height:100%;background:linear-gradient(90deg,#f0a500,#e5384f);transition:width .8s}
+.crbar.hi i{animation:blink 1s infinite}
+.haze{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--haze,0);transition:opacity 2s;background:linear-gradient(rgba(28,22,18,.92) 0%,rgba(60,50,40,.75) 22%,rgba(105,92,75,.5) 50%,rgba(130,118,100,.3) 80%,rgba(130,118,100,.2))}
+.snow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;background-image:radial-gradient(3px 3px at 20px 30px,#fff,transparent),radial-gradient(2.4px 2.4px at 90px 120px,#fff,transparent),radial-gradient(3px 3px at 160px 60px,#fff,transparent);background-size:200px 200px;animation:snow 9s linear infinite;filter:drop-shadow(0 0 1px #9ab)}
+body[data-s="0"] .snow{opacity:.9}
+@keyframes snow{to{background-position:40px 200px,-30px 200px,20px 200px}}
+.status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;color:var(--mute);font-weight:500}
+.maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important;color:#8a8a96;border-radius:10px!important;font-size:10px}
+/* пины */
+.flag{display:flex;flex-direction:column;align-items:center;cursor:pointer;animation:drop .6s cubic-bezier(.2,1.4,.4,1) both;transform-origin:bottom center}
+.flag b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ink);font-weight:600;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.flag i{width:2px;height:16px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.flag.on b{width:52px;height:52px;background:var(--acc);color:#fff;font-size:20px;box-shadow:0 0 0 6px rgba(10,100,173,.18),0 8px 20px rgba(10,100,173,.4)}
+.flag.on i{height:24px;background:var(--acc)}
+.flag.on::after{content:"";position:absolute;bottom:-5px;width:46px;height:16px;margin-left:0;border-radius:50%;border:2px solid var(--acc);animation:ping 1.8s ease-out infinite}
+.flag.sh b{color:var(--bad)}.flag.sh.on b{background:var(--bad);color:#fff;box-shadow:0 0 0 6px rgba(229,56,79,.2),0 8px 20px rgba(229,56,79,.45)}.flag.sh.on i{background:var(--bad)}.flag.sh.on::after{border-color:var(--bad)}
+.flag.cr b{color:var(--warn)}.flag.cr.on b{background:var(--warn);color:#fff}.flag.cr.on i{background:var(--warn)}.flag.cr.on::after{border-color:var(--warn)}
+@keyframes ping{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(1.7)}}
+.bub{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:12px;background:#fff;font-weight:600;font-size:12px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.16);animation:drop .6s cubic-bezier(.2,1.4,.4,1) both}
+.bub em{font-style:normal;font-size:15px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+.bub.g em{background:var(--goodbg)}.bub.r em{background:var(--warnbg)}.bub.r{color:var(--warn)}
+.tag{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:16px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:14px;font-weight:600;max-width:240px;line-height:1.25;pointer-events:none;animation:in .4s both}
+.tag small{display:block;font-size:12px;color:var(--mute);margin-top:3px;font-weight:500}
+.tag.sh{background:var(--bad);color:#fff}.tag.sh small{color:#ffd4da}
+@keyframes drop{from{transform:translateY(-30px) scale(.6);opacity:0}}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+/* правая колонка */
+.right{display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.mayor{padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mayor div{background:var(--soft);border-radius:20px;padding:12px 14px}
+.mayor span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);font-weight:500}
+.mayor b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:2px}
+.mayor b.neg{color:var(--bad)}
+.mayor small{font-size:12px;color:var(--mute)}
+.side{flex:1;overflow:auto;padding:22px}
+.dec{display:flex;flex-direction:column;gap:12px;animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.dec .k{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:8px;font-weight:500}
+.dec .k i{min-width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:12px}
+.dec h2{font-size:24px;line-height:1.2}
+.dec p{margin:0;color:#55555f;font-size:14px}
+.opt{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:14px 16px;background:var(--soft);border:1.5px solid transparent;border-radius:20px;transition:.15s;animation:in .4s both}
+.opt:nth-child(2){animation-delay:.06s}.opt:nth-child(3){animation-delay:.12s}
+.opt:hover,.opt:focus-visible{border-color:var(--acc);background:#fff}
+.opt b{font-weight:500;font-size:15px;line-height:1.3}
+.fx{display:flex;gap:4px;flex-wrap:wrap;font-size:12px;font-weight:600}
+.fx span{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:999px;background:#fff}
+.fx svg.i{width:13px;height:13px}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.btn{background:var(--ink);color:#fff;font-weight:600;padding:0 22px;min-height:46px;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+.btn:hover{background:#2d2d35}
+.btn.acc{background:var(--acc)}.btn.acc:hover{background:#0b5799}
+.btn.ghost{background:var(--soft);color:var(--ink)}.btn.ghost:hover{background:var(--soft2)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.res{display:flex;flex-wrap:wrap;gap:6px}
+.res span{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;animation:pop .4s both}
+.res .up{background:var(--goodbg)}.res .dn{background:var(--badbg)}
+.crhead{background:var(--warnbg);border-radius:18px;padding:12px 14px;font-weight:600;color:#8a5200;font-size:14px}
+.crhead small{display:block;font-weight:500;color:#9a6a2a;margin-top:4px;font-size:12px}.crhead .crbar{margin-top:8px}
+.win{background:var(--goodbg);color:var(--good);font-weight:600;padding:12px 14px;border-radius:16px;animation:pop .5s both}
+.wait{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.wait .pulse{width:46px;height:46px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font-weight:700;animation:blink 1s infinite}
+/* модальные окна */
+.over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(20,20,24,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:in .3s both}
+.over[hidden]{display:none}
+.dlg{max-width:480px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:30px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;animation:rise .45s cubic-bezier(.2,.8,.2,1) both;border-radius:30px;background:#fff;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.dlg .hero{font-size:52px;line-height:1}.dlg .hero img{height:96px}
+.dlg h2{font-size:clamp(26px,3.4vw,34px)}
+.dlg p{margin:0;color:#55555f}
+.sum{display:flex;flex-wrap:wrap;gap:6px}
+.sum span{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--soft);animation:pop .4s both}
+.sum .up{background:var(--goodbg)}.sum .dn{background:var(--badbg)}
+.opened{display:flex;gap:12px;align-items:center;background:var(--goodbg);border-radius:20px;padding:12px;width:100%;animation:pop .5s both}.opened .pe{font-size:28px}
+.opened .sum span{background:#fff;font-size:12px;padding:2px 8px}
+.note{background:var(--soft);border-radius:14px;padding:10px 14px;margin:0!important;width:100%;font-weight:500;font-size:14px;color:var(--ink)!important}
+.big{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.03em}
+/* ЧП окно */
+.shockwin{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:16px;background:rgba(60,0,10,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.shockwin[hidden]{display:none}
+.shock{max-width:520px;background:#1b1116;color:#fff;box-shadow:0 0 0 2px var(--bad),0 30px 90px rgba(120,0,20,.6)}
+.shock h2{color:#fff}.shock p{color:#e6c3cb}.shock .k{color:#f3a7b5}
+.shock .opt{background:#2c1a22;color:#fff}.shock .opt:hover,.shock .opt:focus-visible{background:#3b2230;border-color:var(--bad)}
+.shock .fx span{background:#3b2230}.shock .up{color:#7fe3a8}.shock .dn{color:#ff9aa8}
+.zap{display:flex;align-items:center;gap:12px;background:var(--bad);color:#fff;border-radius:16px;padding:10px 14px;font-weight:700;font-size:14px;width:100%;letter-spacing:.03em}
+.zap .timer{flex:1;height:6px;background:rgba(255,255,255,.3);border-radius:6px;overflow:hidden}.zap .timer i{display:block;height:100%;background:#fff;width:100%;transition:width .25s linear}
+.zap b{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}.zap.urgent{animation:blink .5s infinite}
+.alarm{position:fixed;inset:0;z-index:40;display:grid;place-items:center;pointer-events:none;background:radial-gradient(transparent 25%,rgba(229,56,79,.55));animation:aflash .45s steps(2) 5}
+.alarm[hidden]{display:none}
+.alarm div{background:var(--bad);color:#fff;padding:20px 32px;border-radius:24px;text-align:center;box-shadow:0 20px 60px rgba(120,0,20,.5);animation:pop .4s cubic-bezier(.2,1.6,.4,1) both;max-width:90vw}
+.alarm b{display:block;font-size:clamp(20px,3vw,28px);font-weight:700;letter-spacing:.04em}.alarm span{display:block;margin-top:6px;font-size:16px;font-weight:500}
+@keyframes aflash{50%{opacity:.35}}
+body.shake .app{animation:shk .12s 6}
+@keyframes shk{25%{transform:translate(6px,-3px)}50%{transform:translate(-5px,4px)}75%{transform:translate(3px,2px)}}
+.float{position:fixed;z-index:50;pointer-events:none;font-weight:700;font-size:15px;animation:fl 1.4s ease-out forwards;background:#fff;border-radius:999px;padding:2px 9px;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+@keyframes fl{0%{opacity:0;transform:translateY(6px) scale(.6)}20%{opacity:1;transform:scale(1.1)}30%{transform:none}100%{opacity:0;transform:translateY(-30px)}}
+@media(max-width:1280px){.app{grid-template-columns:330px minmax(0,1fr) 330px}.months span{padding:6px 6px;font-size:11px}}
+@media(max-width:1560px){.months{display:none}}
+@media(max-width:900px){
+ body{overflow:auto}
+ .app{position:static;display:flex;flex-direction:column;padding:8px;gap:8px;min-height:100%}
+ .center{order:1;height:52vh;flex:none;border-radius:22px}
+ .right{order:2;overflow:visible}.side{overflow:visible;padding:18px}
+ .left{order:3;overflow:visible;padding:16px}.tabc{overflow:visible}
+ .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tabs button{min-height:44px;padding:6px 10px;gap:8px;min-width:0;line-height:1.2;font-size:14px;background:var(--soft)}.tabs button.on{background:var(--acc)}
+ .mayor{padding:12px}.mayor b{font-size:24px}
+ .crisis{bottom:auto;top:62px;left:14px;right:14px;width:auto}
+ .tag{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.maplibregl-canvas-container .haze,.maplibregl-canvas-container .snow{z-index:1}
+.maplibregl-marker{z-index:3}
+.smogbox{position:absolute;z-index:4;left:50%;top:70px;transform:translateX(-50%);width:min(480px,calc(100% - 28px));box-sizing:border-box;background:#2a1d18;color:#fff;border-radius:20px;padding:12px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:in .5s both}
+.smogbox[hidden]{display:none}
+.smogbox .aq{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:20px;line-height:1;background:#7a2e1a}
+.smogbox .aq small{display:block;font-size:10px;font-weight:600;opacity:.8;margin-top:2px}
+.smogbox b{display:block;font-size:15px}.smogbox span{font-size:13px;color:#f1d6c4;line-height:1.35}
+.smogbox button{flex:none;min-height:30px;width:30px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px}
+@media(max-width:900px){.smogbox{top:62px}.smogbox .aq{width:48px;height:48px;font-size:17px}}
+.dlab{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.dlab i{width:8px;height:8px;border-radius:50%}.dlab b{font-weight:700;color:var(--mute);font-size:11px}
+#map.zin .dlab{visibility:hidden}
+.pi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center}.pi svg.i{width:20px;height:20px}
+.pi.big{width:48px;height:48px;border-radius:14px}.pi.big svg.i{width:24px;height:24px}
+.pj .pe{background:none;width:auto;height:auto}
+.bub em .pi{width:26px;height:26px;border-radius:8px}.bub em .pi svg.i{width:15px;height:15px}
+.crisis .ce{background:none;width:auto;height:auto}.crisis .ce .pi{width:46px;height:46px;border-radius:14px}
+.crhead .pi{display:inline-grid;width:22px;height:22px;border-radius:7px;vertical-align:-6px;margin-right:4px}.crhead .pi svg.i{width:14px;height:14px}
+.nws{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.nws>small{display:block;color:var(--mute);font-size:12px;font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+.nw{border-radius:16px;padding:10px 12px;margin-bottom:6px;animation:in .4s both}.nw:nth-child(3){animation-delay:.1s}.nw:nth-child(4){animation-delay:.2s}
+.nw .src{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-bottom:2px}
+.nw.media{background:#eef4fb}.nw.media b{font-size:14px;font-weight:600;line-height:1.3}
+.nw.team{background:var(--goodbg)}.nw.team b{font-size:13px;font-weight:500}
+.nw.post{background:var(--soft);display:flex;gap:10px}.nw.post .av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:600}
+.nw.post p{margin:0;font-size:13px;line-height:1.4}.nw.post small{color:var(--mute);font-size:11px}
+.dep{background:var(--soft);border-radius:18px;padding:14px;margin-bottom:8px}.dep>.k{display:block;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.dep .who{display:flex;gap:10px}.dep .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px}
+.dep b{display:block;font-size:14px;font-weight:600}.dep small{display:block;font-size:12px;color:var(--mute);line-height:1.4;margin-top:2px}
+.dep .tr{display:flex;gap:14px;margin:10px 0 4px;font-size:12px;color:var(--mute);flex-wrap:wrap}.dep .tr>span{display:flex;align-items:center;gap:6px}
+.dots{display:inline-flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;background:#dcdce3}.dots i.on{background:var(--acc)}
+.dep .hint{font-size:12px;color:var(--mute);margin:0 0 10px}
+.sm{min-height:34px;padding:0 14px;font-size:13px;font-weight:600;border-radius:999px}.ghost.sm{background:#fff}
+.cand{display:flex;flex-direction:column;gap:6px}.cand button{text-align:left;background:#fff;border-radius:14px;padding:10px 12px;border:1.5px solid transparent}.cand button:hover{border-color:var(--acc)}
+.cand .tr{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--mute)}
+.dists{display:grid;grid-template-columns:1fr 1fr;gap:6px}.dr{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:500;text-align:left;min-height:38px}
+.dr i{width:9px;height:9px;border-radius:50%;flex:none}.dr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dr b{font-weight:700}
+.achs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ach{background:var(--soft);border-radius:14px;padding:10px;opacity:.55}.ach span{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#e6e6ec;color:#9a9aa6;margin-bottom:6px}
+.ach b{display:block;font-size:12px;font-weight:600}.ach small{display:block;font-size:11px;color:var(--mute);line-height:1.3}
+.ach.on{opacity:1;background:#fff7e0}.ach.on span{background:#ffc928;color:#7a4b00}
+.toast{position:fixed;z-index:60;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#1b1b22;color:#fff;border-radius:20px;padding:12px 18px 12px 12px;box-shadow:0 14px 40px rgba(0,0,0,.3);animation:tin .5s cubic-bezier(.2,1.4,.4,1) both}
+.toast.out{animation:tout .4s both}.toast .cup{width:44px;height:44px;border-radius:14px;background:#ffc928;color:#7a4b00;display:grid;place-items:center}.toast .cup svg.i{width:24px;height:24px}
+.toast small{display:block;font-size:11px;color:#ffc928;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.toast b{display:block;font-size:16px}.toast span{font-size:12px;color:#c8c8d0}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-20px) scale(.9)}}@keyframes tout{to{opacity:0;transform:translate(-50%,-20px)}}
+.mbtn{position:absolute;z-index:4;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.08);display:grid;place-items:center;color:var(--acc)}
+.mbtn.off{color:#b0b0ba}.mbtn.off::after{content:"";position:absolute;width:24px;height:2px;background:#b0b0ba;transform:rotate(-45deg)}
+.mapbar{right:62px}
+.chip.fest{background:#7c5cd6;color:#fff}
+.flag.hol b{color:#7c5cd6}.flag.hol.on b{background:#7c5cd6;color:#fff;box-shadow:0 0 0 6px rgba(124,92,214,.2),0 8px 20px rgba(124,92,214,.4)}.flag.hol.on i{background:#7c5cd6}.flag.hol.on::after{border-color:#7c5cd6}
+.festhead{background:#f0eefb;color:#5a44b8;border-radius:18px;padding:10px 14px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}.festhead svg.i{width:18px;height:18px}
+.conf{position:fixed;z-index:70;top:-10px;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:conf 2.2s cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes conf{to{transform:translate(var(--x),105vh) rotate(720deg)}}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:8px 0 0}.legend span{display:flex;align-items:center;gap:5px}.legend i{width:9px;height:9px;border-radius:50%}
+@media(max-width:900px){.mbtn{top:12px;right:12px}}
+.smogbox,.mapbar,.mapchips,.crisis,.mbtn{z-index:8}
+@media(max-width:900px){.smogbox{padding:8px 10px;gap:10px;border-radius:16px}.smogbox b{font-size:13px}.smogbox span{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.smogbox .aq{width:40px;height:40px;font-size:15px;border-radius:12px}.smogbox button{width:26px;min-height:26px}}
+</style>
+
+
+
+</head>
+<body data-s="0">
+<div class="app">
+ <aside class="left panel">
+  <div class="brand"><img id="gerb" src="data:image/png;base64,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" alt="Герб Бишкека"><div><h1>Мэр Бишкека</h1><small id="when"></small></div></div>
+  <nav class="tabs" id="tabs">
+   <button data-tab="stats" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Показатели</button>
+   <button data-tab="proj"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>Большие проекты<i id="projN"></i></button>
+   <button data-tab="mail"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Обращения<i id="mailN"></i></button>
+   <button data-tab="team"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 1.5 5 4.5"/></svg>Команда</button>
+   <button data-tab="feed"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Лента<i id="feedN"></i></button>
+  </nav>
+  <div class="tabc" id="tabc"></div>
+ </aside>
+ <main class="center panel">
+  <div id="map"></div>
+  <div class="haze" id="haze"></div><div class="snow"></div>
+  <div class="status" id="status">Загружаем город…</div>
+  <div class="mapbar"><div class="where"><b id="mWhere">Бишкек</b></div><div class="months" id="tl"></div></div>
+  <button class="mbtn" id="bMusic" title="Музыка"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+  <div class="mapchips"><span class="chip fest" id="festchip" hidden></span><span class="chip" id="jamchip" hidden></span><span class="chip bad" id="smogtag" hidden></span></div>
+  <div class="crisis" id="crisis" hidden></div>
+  <div class="smogbox" id="smogbox" hidden></div>
+ </main>
+ <aside class="right">
+  <div class="mayor panel"><div><span>Казна города</span><b id="kMoney">0</b><small>млн сом</small></div><div><span>Доверие жителей</span><b id="kTrust">0%</b><small id="kTrustS">рейтинг мэра</small></div></div>
+  <section class="side panel" id="right"></section>
+ </aside>
+</div>
+<div class="over" id="over" hidden><div class="dlg" id="dlg"></div></div>
+<div class="shockwin" id="shockwin" hidden><div class="dlg shock" id="shockcard"></div></div>
+<div class="alarm" id="alarm" hidden><div><b>ЧРЕЗВЫЧАЙНОЕ ПРОИСШЕСТВИЕ</b><span id="alarmT"></span></div></div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="map-style.js"></script>
+<script>
+{
+const KEYS=['air','trn','utl','ord','grn','tru'];
+const NAME={air:'Воздух',trn:'Транспорт',utl:'Коммуналка',ord:'Порядок',grn:'Зелень',tru:'Доверие',money:'Казна'};
+const HINT={air:'смог и выбросы',trn:'пробки и автобусы',utl:'вода, тепло, свет',ord:'застройка и торговля',grn:'деревья и парки',tru:'рейтинг мэра'};
+const ICON={air:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',trn:'<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-4M16 21v-4"/><circle cx="8" cy="14" r=".5"/><circle cx="16" cy="14" r=".5"/>',utl:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',ord:'<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/>',grn:'<path d="M12 21v-6M12 3l6 9H6z"/><path d="M12 8l5 7H7z"/>',tru:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+const SEASON=['Зима','Весна','Лето','Осень'];const SE=['❄️','🌸','☀️','🍂'];
+const EMO={air:'🌫️',trn:'🚌',utl:'💧',ord:'🏛️',grn:'🌳',tru:'❤️'};
+const PE={brt:'🚍',ebus:'🔋',bikes:'🚲',storm:'🌧️',osh:'🛍️',egov:'📱',monitors:'📡',kinder:'🧸',seismic:'🧱',roads100:'🛣️',solar:'☀️',pumps:'⛽',gas:'🔥',boil:'🏭',bus:'🚌',tram:'🚋',parking:'🅿️',aryk:'💦',water:'🚰',heat:'♨️',waste:'♻️',schools:'🏫',lights:'🚦',parks:'🌳'};
+const TURNS=48;
+
+const EV=[
+{id:'smog',s:[0],at:[150,150],t:'Бишкек снова первый в мировом рейтинге грязного воздуха',d:'Над городом висит смог, мониторы показывают «опасно». Частный сектор на окраинах топит углём, а кое-где — шинами и мусором.',o:[
+ {t:'Рейды и штрафы за сжигание шин и мусора',c:40,fx:{air:6,tru:-3,ord:2},n:'Муниципальная полиция выписала сотни штрафов. Дышать стало чуть легче, на окраинах ворчат.'},
+ {t:'Субсидировать электрокотлы для частного сектора',c:220,fx:{air:10,utl:-6,tru:4},n:'Угля жгут меньше, но сети трещат от нагрузки.'},
+ {t:'Объявить «день смога»: дистанционка в школах',c:10,fx:{air:1,trn:3,tru:1},n:'Дети дома, пробок меньше. Сам смог никуда не делся.'}]},
+{id:'tec',s:[0],at:[420,120],t:'Авария на ТЭЦ: микрорайоны без тепла',d:'В −18 лопнула магистраль. Без отопления остались десятки многоэтажек в восточной части города.',o:[
+ {t:'Срочный ремонт любой ценой, бригады круглосуточно',c:250,fx:{utl:12,tru:4},n:'Тепло вернули за двое суток. Дорого, но люди это запомнят.'},
+ {t:'Пункты обогрева в школах и раздача обогревателей',c:80,fx:{utl:-4,tru:2},n:'Люди греются, а перегруженные сети начинают выбивать.'},
+ {t:'Объявить виновным подрядчика и ждать плановый ремонт',c:0,fx:{utl:-8,tru:-9},n:'Неделя без тепла. Видео из ледяных квартир облетело все соцсети.'}]},
+{id:'power',s:[0],at:[300,90],t:'Энергодефицит: веерные отключения света',d:'Воды в Токтогульском водохранилище мало, страна в режиме экономии. Город просят сократить потребление.',o:[
+ {t:'График отключений, но больницы и школы — в приоритете',c:0,fx:{utl:-5,tru:-4},n:'Город живёт по графику. Неудобно, но честно.'},
+ {t:'Через Кабмин докупить электроэнергию у соседей',c:200,fx:{utl:6,tru:3},n:'Свет есть. Казна это почувствовала.'},
+ {t:'Светодиодные фонари и кампания по экономии',c:90,fx:{utl:3,air:1,tru:1},n:'Уличное освещение стало потреблять вдвое меньше.'}]},
+{id:'snow',s:[0],at:[290,250],t:'Снегопад парализовал город',d:'За ночь выпало 25 см. Автобусы стоят, на Южной магистрали десятки ДТП.',o:[
+ {t:'Вся техника на улицы, ночные смены',c:120,fx:{trn:8,tru:3},n:'К утру магистрали чистые. Водители удивлены.'},
+ {t:'Чистить только главные магистрали',c:40,fx:{trn:2,tru:-3},n:'Дворы и жилмассивы откапываются сами.'},
+ {t:'Нанять частников с тракторами',c:70,fx:{trn:5,ord:-2},n:'Справились, но половина отчётов о работе — на бумажках.'}]},
+{id:'sept',s:[3],at:[290,175],t:'1 сентября: пробки 9 баллов',d:'Начался учебный год. Школьники не могут уехать домой, в автобусы и маршрутки не втиснуться.',o:[
+ {t:'Ограничить въезд в центр по номерам и дням недели',c:20,fx:{trn:8,air:3,tru:-7},n:'Пробки ушли, автомобилисты пишут петиции.'},
+ {t:'Выделенные полосы для автобусов на Чуй и Манаса',c:120,fx:{trn:6,tru:-2},n:'Автобусы поехали быстрее машин. Первые недели — хаос.'},
+ {t:'Сдвинуть начало уроков на 9:00',c:5,fx:{trn:4,tru:-1},n:'Утренний пик стал мягче. Родители недовольны.'}]},
+{id:'marsh',s:[-1],at:[250,180],t:'Маршрутки против автобусов',d:'Мэрия сокращает маршруточные линии. Водители маршруток перекрыли улицу у мэрии.',o:[
+ {t:'Убрать маршрутки с центральных улиц',c:0,fx:{trn:5,air:3,tru:-6},n:'Центр свободнее. Окраины потеряли привычный транспорт.'},
+ {t:'Дать перевозчикам 2 года перейти в автобусные парки',c:60,fx:{trn:2,tru:2},n:'Компромисс. Протест разошёлся.'},
+ {t:'Оставить всё как есть',c:0,fx:{trn:-4,tru:1},n:'Маршрутки остались. Пробки тоже.'}]},
+{id:'widen',s:[1,2],at:[420,270],t:'Расширение проспекта: сносят заборы в «Киргизии-1»',d:'Проспект делают шестиполосным с выделенкой и велодорожкой. Под снос попадают участки жителей с документами на землю.',o:[
+ {t:'Выплатить рыночную компенсацию',c:300,fx:{trn:7,tru:4},n:'Дорогу расширили, люди получили деньги. Редкий хэппи-энд.'},
+ {t:'Через суд: участки за красной линией',c:30,fx:{trn:7,tru:-9},n:'Снос со стычками с милицией. Жители не забыли.',later:{id:'protest',in:2,p:.8}},
+ {t:'Сузить проект и обойти участки',c:50,fx:{trn:2,tru:2},n:'Проспект вышел уже, зато без конфликта.'}]},
+{id:'poplars',s:[1,3],at:[400,250],t:'Под реконструкцию — 1200 взрослых тополей',d:'Чтобы расширить дорогу, нужно вырубить аллею. Подрядчик обещает посадить втрое больше саженцев.',o:[
+ {t:'Вырубить и посадить саженцы',c:40,fx:{grn:-10,trn:3},n:'Аллеи больше нет. Саженцы посажены — осталось их поливать.',later:{id:'dry',in:2,p:.9,need:'!aryk'}},
+ {t:'Пересадить крупномеры, сдвинуть ось дороги',c:180,fx:{grn:-2,trn:2,tru:4},n:'Дорого, но тень на улице осталась.'},
+ {t:'Отменить вырубку, дорогу не расширять',c:0,fx:{grn:2,trn:-4,tru:3},n:'Экоактивисты аплодируют, водители стоят в пробке.'}]},
+{id:'tower',s:[-1],at:[320,140],t:'18 этажей без парковок в центре',d:'На месте двух частных домов застройщик возводит высотку на 300 квартир и 20 машиномест. Соседи против.',o:[
+ {t:'Отозвать разрешение на строительство',c:20,fx:{ord:7,tru:3},n:'Стройка заморожена. Застройщик идёт в суд, но город на вашей стороне.'},
+ {t:'Обязать построить подземный паркинг',c:0,fx:{ord:4,trn:1},n:'Проект переделан. Квартиры подорожают.'},
+ {t:'Принять «помощь городу» — 150 млн в фонд мэрии',c:-150,fx:{ord:-8,trn:-3},n:'Деньги в казне. Стройка идёт. Журналисты уже интересуются.',later:{id:'scandal',in:2,p:.65}}]},
+{id:'trade',s:[-1],at:[200,175],t:'Стихийная торговля перекрыла тротуары у Ошского базара',d:'Лотки стоят прямо на проезжей части, пешеходы идут по дороге.',o:[
+ {t:'Снести лотки силами муниципальной полиции',c:30,fx:{ord:8,tru:-5},n:'Тротуары свободны. Торговцы остались без заработка.'},
+ {t:'Построить крытые ряды и перевести туда торговцев',c:200,fx:{ord:7,tru:3},n:'Порядок без скандала.'},
+ {t:'Легализовать по патентам',c:-40,fx:{ord:2,tru:1},n:'Казна получила патентные сборы, хаос стал чуть организованнее.'}]},
+{id:'akorda',s:[2],at:[45,130],t:'Жилмассив Ак-Ордо: летом нет воды',d:'Десятки тысяч людей живут на окраине без нормального водопровода и канализации. В жару краны пустые.',o:[
+ {t:'Водовозы и временные скважины',c:70,fx:{utl:3,tru:2},n:'Временное решение на одно лето.'},
+ {t:'Проложить магистральный водопровод',c:380,fx:{utl:12,tru:6},n:'Впервые за годы в Ак-Ордо течёт вода из крана.'},
+ {t:'Жилмассивы строились самовольно — пусть скидываются сами',c:0,fx:{utl:-5,tru:-8},n:'Жители перекрыли трассу.'}]},
+{id:'floor4',s:[2],at:[360,140],t:'Жара: вода не доходит выше 4 этажа',d:'В старых микрорайонах слабый напор, верхние этажи без воды с утра до ночи.',o:[
+ {t:'Поставить насосные станции',c:150,fx:{utl:7,tru:3},n:'Напор восстановлен.'},
+ {t:'Запретить полив газонов днём',c:0,fx:{utl:3,grn:-4,tru:-2},n:'Вода появилась, газоны пожелтели.'},
+ {t:'Подавать воду по ночному графику',c:10,fx:{utl:2,tru:-3},n:'Город наполняет вёдра в 3 часа ночи.'}]},
+{id:'landfill',s:[2,3],at:[260,40],t:'Горит городская свалка',d:'Дым от свалки накрыл северные районы и Дордой.',o:[
+ {t:'Тушить и засыпать грунтом',c:60,fx:{air:3},n:'Пожар потушен. До следующего раза.'},
+ {t:'Запустить раздельный сбор в 50 дворах',c:90,fx:{air:2,grn:2,tru:2},n:'Пилот понравился жителям.'},
+ {t:'Отдать свалку инвестору в концессию на 30 лет',c:-100,fx:{air:-2,tru:-3},n:'Деньги пришли, условия контракта никто не видел.'}]},
+{id:'dogs',s:[1],at:[480,200],t:'Стаи бродячих собак во дворах',d:'После нескольких нападений на детей родители требуют действовать.',o:[
+ {t:'Программа стерилизации и приютов',c:90,fx:{ord:5,tru:3},n:'Медленно, но работает.'},
+ {t:'Отлов и усыпление',c:20,fx:{ord:6,tru:-8},n:'Зоозащитники вышли на пикет, видео разошлось по сети.'},
+ {t:'Ничего не делать',c:0,fx:{ord:-4,tru:-3},n:'Проблема никуда не ушла.'}]},
+{id:'school',s:[3],at:[110,230],t:'Школы в три смены',d:'В новых районах по 45 детей в классе, третья смена заканчивается в восемь вечера.',o:[
+ {t:'Арендовать здания под временные школы',c:160,fx:{tru:5},n:'Третью смену убрали в половине школ.'},
+ {t:'Строить школы с инвестором (ГЧП)',c:60,fx:{tru:3,ord:-2},n:'Школы будут, но инвестор попросил землю под жилой комплекс рядом.'},
+ {t:'Разрешить классы до 45 человек',c:0,fx:{tru:-6},n:'Учителя и родители в ярости.'}]},
+{id:'park',s:[-1],at:[310,200],t:'Негде парковаться: машины на газонах',d:'После ремонта дорог парковочные карманы закрыли бордюрами. Машины стоят на тротуарах и газонах.',o:[
+ {t:'Платные парковки в центре',c:-80,fx:{trn:4,grn:1,tru:-5},n:'Центр разгрузился, казна пополнилась, водители злы.'},
+ {t:'Пилот: дворы частных домов под общественные парковки',c:40,fx:{trn:3,tru:1},n:'Хозяева дворов зарабатывают, машин на газонах меньше.'},
+ {t:'Штрафовать за парковку на газонах',c:-30,fx:{grn:3,tru:-3},n:'Газоны целы, штрафы идут.'}]},
+{id:'tsum',s:[-1],at:[325,172],t:'Стройка торгового центра у ЦУМа перекрыла Чуй',d:'Частный застройщик закрыл проезд и площадь с фонтанами и обещает «сделать как в Монте-Карло». Сроки уже сорваны.',o:[
+ {t:'Потребовать открыть проезд за месяц',c:0,fx:{trn:4,ord:3,tru:2},n:'Заборы отодвинули, Чуй поехал.'},
+ {t:'Пусть строят, город станет красивее',c:0,fx:{trn:-5,ord:-3},n:'Пробка в центре ещё на полгода.'},
+ {t:'Выкупить фонтаны в собственность города',c:200,fx:{grn:3,tru:5},n:'Фонтаны остались общественными.'}]},
+{id:'cross',s:[-1],at:[440,265],t:'ДТП на новом проспекте: нет пешеходных переходов',d:'После расширения дороги людям приходится перебегать шесть полос. Уже есть погибшие.',o:[
+ {t:'Строить подземные переходы',c:220,fx:{tru:5,trn:1},n:'Безопасно и надолго.'},
+ {t:'Светофоры и зебры за неделю',c:40,fx:{tru:3,trn:-3},n:'Пешеходы в безопасности, машины стоят на светофорах.'},
+ {t:'Поставить ограждение посередине',c:30,fx:{trn:1,tru:-2},n:'Люди перелезают через забор.'}]},
+{id:'fire',s:[0,3],at:[460,240],t:'Пожарные не смогли подъехать к дому',d:'Выезды со второстепенных улиц на проспект закрыли при реконструкции. Пожарная машина ехала в объезд 20 минут.',o:[
+ {t:'Открыть выезды на проспект',c:20,fx:{tru:4,trn:-2},n:'Выезды открыты.'},
+ {t:'Сделать спецпроезды для экстренных служб',c:80,fx:{tru:3,ord:2},n:'Скорая и пожарные теперь проезжают.'},
+ {t:'Оставить: проспект важнее',c:0,fx:{tru:-6},n:'Вам этого не простили.'}]},
+{id:'flood',s:[1],at:[300,280],t:'Ливень: улицы превратились в реки',d:'Ливнёвки и арыки забиты мусором, вода стоит по колено на южных улицах.',o:[
+ {t:'Чистка арыков и ливнёвок по всему городу',c:110,fx:{utl:5,grn:3,tru:2},n:'В следующий ливень вода ушла за час.'},
+ {t:'Откачать воду только в центре',c:30,fx:{utl:1,tru:-2},n:'Окраины в воде.'},
+ {t:'Сказать, что виновата погода',c:0,fx:{utl:-3,tru:-4},n:'Мемы про «погоду» живут в сети неделю.'}]},
+{id:'quake',s:[-1],at:[220,250],t:'Учения МЧС: многие дома не выдержат 9 баллов',d:'Бишкек стоит в сейсмической зоне. Эксперты называют сотни аварийных домов.',o:[
+ {t:'Программа сноса аварийных домов',c:150,fx:{ord:5,tru:1},n:'Первые дома расселены.'},
+ {t:'Пустить застройщиков: снос в обмен на квартиры',c:-80,fx:{ord:-4,trn:-2},n:'Вместо хрущёвок вырастают высотки без парковок.'},
+ {t:'Только паспортизация зданий',c:40,fx:{ord:2},n:'Теперь хотя бы известно, где опасно.'}]},
+{id:'fare',s:[-1],at:[270,200],t:'Перевозчики требуют поднять проезд',d:'Цены за год выросли почти на 10%. Перевозчики грозят забастовкой.',o:[
+ {t:'Поднять тариф',c:-60,fx:{trn:2,tru:-6},n:'Автобусы ходят, пассажиры недовольны.'},
+ {t:'Дотировать проезд из бюджета',c:150,fx:{tru:4,trn:1},n:'Тариф прежний, казна платит.'},
+ {t:'Электронная оплата и контроль выручки',c:60,fx:{trn:2,tru:1},n:'«Серая» выручка вышла на свет, денег у перевозчиков стало больше без повышения.'}]},
+{id:'cabmin',s:[-1],at:[300,160],t:'Кабмин предлагает транш городу',d:'Правительство готово выделить деньги, но хочет видеть быстрый результат.',o:[
+ {t:'Взять на ремонт дорог',c:-250,fx:{trn:3,ord:-1},n:'Деньги пришли. Летом снова перекопаем полгорода.'},
+ {t:'Взять на благоустройство скверов',c:-150,fx:{grn:4,tru:3},n:'Скверы обновлены.'},
+ {t:'Отказаться — справимся сами',c:0,fx:{tru:1},n:'Гордо, но бедно.'}]},
+{id:'summit',s:[2],at:[330,165],t:'Международный саммит: гостей повезут по Чуй',d:'Нужно, чтобы город выглядел достойно.',o:[
+ {t:'Покрасить фасады вдоль маршрута',c:120,fx:{tru:-2,ord:1},n:'Фасады покрашены. Жители вспомнили про «потёмкинские деревни».'},
+ {t:'Перекрыть центр на 3 дня',c:0,fx:{trn:-6,tru:-4},n:'Город стоял три дня.'},
+ {t:'Показать гостям новые автобусы и выделенки',c:80,fx:{trn:3,tru:2},n:'Гости и жители довольны.'}]},
+{id:'bike',s:[1],at:[290,120],t:'Активисты просят велодорожки',d:'Велосипедистов всё больше, ездить по дороге опасно.',o:[
+ {t:'Сделать сеть велодорожек по главным улицам',c:90,fx:{trn:2,air:1,tru:3,grn:1},n:'Велосипедов на улицах стало заметно больше.'},
+ {t:'Только в парках',c:20,fx:{tru:1},n:'Для прогулок — да, для поездок — нет.'},
+ {t:'Отказать: дороги и так узкие',c:0,fx:{tru:-2},n:'Активисты обещают вернуться.'}]},
+{id:'oldcars',s:[-1],at:[380,190],t:'Старые машины — главный источник выхлопа',d:'Средний возраст машины в городе — больше 15 лет, многие без катализаторов.',o:[
+ {t:'Экосбор с машин старше 15 лет',c:-50,fx:{air:4,tru:-4},n:'Казна пополнилась, автовладельцы возмущены.'},
+ {t:'Бесплатная проверка выхлопа на постах',c:50,fx:{air:2,tru:1},n:'Тысячи машин отрегулированы.'},
+ {t:'Не трогать автомобилистов',c:0,fx:{air:-3},n:'Ничего не изменилось.'}]},
+{id:'potholes',s:[3],at:[220,120],t:'Блогер снял видео о ямах на только что отремонтированной улице',d:'Асфальт, уложенный весной, уже разрушился. Видео набрало миллион просмотров.',o:[
+ {t:'Гарантийный ремонт за счёт подрядчика',c:0,fx:{trn:3,tru:3,ord:2},n:'Подрядчик переделал за свой счёт.'},
+ {t:'Залатать из казны, лишь бы быстро',c:100,fx:{trn:4,tru:1},n:'Ямы закрыты. Подрядчик доволен.'},
+ {t:'Подать иск на блогера',c:0,fx:{tru:-8},n:'Видео набрало ещё три миллиона.'}]},
+{id:'rush',s:[-1],t:'Вечерний час пик: пробка от Ошского базара до Аламединского',d:'В 18:00 город встаёт. Машины стоят по 40 минут на одном перекрёстке, скорые не могут проехать.',o:[
+ {t:'Регулировщики на главных перекрёстках',c:30,fx:{trn:3,ord:1},n:'Стало чуть быстрее. Пока стоят регулировщики.'},
+ {t:'Запретить левые повороты на Чуй и Жибек Жолу',c:15,fx:{trn:5,tru:-3},n:'Поток поехал, водители злятся на объезды.'},
+ {t:'Платный въезд в центр в часы пик',c:-40,fx:{trn:8,air:2,tru:-8},n:'Центр опустел. Казна выросла, рейтинг упал.'}]},
+{id:'busfull',s:[-1],t:'На остановках толпы: автобусов не хватает',d:'Утром люди по 30 минут ждут автобус, а потом едут как в консервной банке. Интервалы — по 20 минут.',o:[
+ {t:'Вернуть маршрутки на время',c:0,fx:{trn:4,air:-3,ord:-2},n:'Уехать стало проще. Воздух и порядок — хуже.'},
+ {t:'Купить 50 подержанных автобусов',c:150,fx:{trn:5,tru:3,air:-1},n:'Автобусы старые, но едут.'},
+ {t:'Сделать экспресс-рейсы в час пик',c:40,fx:{trn:3,tru:1},n:'Утренний пик стал полегче.'}]},
+{id:'blacksky',s:[0,3],cond:()=>S.st.air<40,t:'Небо над городом стало чёрным',d:'Индекс AQI выше 300. Гор не видно, в больницах очереди с астмой. Мир снова пишет о Бишкеке как о самом грязном городе.',o:[
+ {t:'Запретить въезд грузовиков и старых машин',c:0,fx:{air:5,trn:-2,tru:-3},n:'Грузовики ждут за городом, но дышать стало легче.'},
+ {t:'Бесплатный проезд в общественном транспорте в дни смога',c:90,fx:{air:3,trn:3,tru:3},n:'Люди пересели на автобусы. Автобусы забиты.'},
+ {t:'Раздать маски и закрыть школы',c:40,fx:{tru:-2},n:'Дети дома. Небо по-прежнему чёрное.'}]},
+// --- последствия прошлых решений
+{id:'scandal',chain:1,at:[300,160],t:'Журналисты раскопали «помощь городу» от застройщика',d:'Расследование: деньги в фонд мэрии в обмен на разрешение на высотку.',o:[
+ {t:'Вернуть деньги и уволить заместителя',c:150,fx:{tru:-4,ord:3},n:'Скандал утих. Вы потеряли команду и деньги.'},
+ {t:'Всё отрицать',c:0,fx:{tru:-12},n:'Через неделю вышла вторая часть расследования.'},
+ {t:'Передать дело в прокуратуру',c:0,fx:{tru:-2,ord:5},n:'Вы сделали вид, что так и задумывалось.'}]},
+{id:'protest',chain:1,at:[420,270],t:'Жители «Киргизии-1» вышли к мэрии',d:'Люди, чьи участки снесли через суд, требуют компенсаций.',o:[
+ {t:'Выплатить компенсации',c:250,fx:{tru:6},n:'Справедливость восстановлена — с опозданием.'},
+ {t:'Разогнать митинг',c:0,fx:{tru:-12,ord:-3},n:'Это стало главной новостью года.'},
+ {t:'Создать комиссию с участием жителей',c:40,fx:{tru:2},n:'Переговоры идут.'}]},
+{id:'dry',chain:1,at:[400,250],t:'Треть новых саженцев засохла',d:'Без полива и арыков молодые клёны не прижились. Розы погибли сотнями.',o:[
+ {t:'Пересадить и нанять поливщиков',c:70,fx:{grn:4},n:'Вторая попытка.'},
+ {t:'Списать на «естественный отбор»',c:0,fx:{tru:-4,grn:-3},n:'Фраза стала мемом.'}]}
+];
+
+const PR=[
+{id:'gas',cr:{smogc:-6},n:'Газификация частного сектора',d:'Главный источник зимнего смога — уголь в частных домах. Газ уберёт его.',c:700,q:4,fx:{air:8,tru:4}},
+{id:'boil',cr:{smogc:-3},n:'Котельные: с угля на газ',d:'Перевести муниципальные угольные котельные на газ и электричество.',c:300,q:2,fx:{air:4}},
+{id:'bus',cr:{trafc:-5},n:'625 новых автобусов',d:'Средние автобусы вместо маршруток на основных линиях.',c:500,q:2,fx:{trn:8,air:2,tru:4},m:{trn:1}},
+{id:'tram',cr:{trafc:-6},n:'Трамвай по Генплану-2050',d:'Первая линия по Чуй. Долго и дорого, но меняет город.',c:1300,q:6,fx:{trn:12,air:4,tru:6},m:{trn:2,air:1}},
+{id:'parking',n:'Многоуровневые паркинги',d:'Убрать машины с газонов и тротуаров центра.',c:300,q:2,fx:{trn:5,ord:2}},
+{id:'aryk',cr:{floodc:-4},n:'Восстановить арыки',d:'Полив без него не работает: деревья сохнут, саженцы гибнут.',c:180,q:1,fx:{grn:6}},
+{id:'water',cr:{waterc:-6},n:'Водопровод для жилмассивов',d:'Вода и канализация для окраин, где живут сотни тысяч людей.',c:550,q:3,fx:{utl:10,tru:5}},
+{id:'heat',cr:{heatc:-8},n:'Новые теплосети',d:'Заменить изношенные трубы, чтобы зимой не было аварий.',c:450,q:3,fx:{utl:8}},
+{id:'waste',n:'Мусоросортировочный завод',d:'Закрыть горящую свалку и начать перерабатывать мусор.',c:450,q:3,fx:{air:4,grn:3,ord:2}},
+{id:'schools',n:'10 новых школ',d:'Убрать третью смену в новых районах.',c:600,q:3,fx:{tru:8,trn:3}},
+{id:'lights',cr:{trafc:-4},n:'Умные светофоры и камеры',d:'Адаптивные светофоры на главных перекрёстках.',c:200,q:1,fx:{trn:4,ord:3},m:{trn:1}},
+{id:'parks',cr:{smogc:-2},n:'Новый парк и 50 тысяч деревьев',d:'Вернуть зелень, потерянную при реконструкциях.',c:250,q:2,fx:{grn:10,air:2,tru:3},m:{grn:1}}
+];
+
+
+// реальные места на карте [долгота, широта]
+const AT={heatwave:[74.505,42.885,'ж/м Ак-Ордо'],mudflow:[74.590,42.838,'Южная магистраль'],ice:[74.6115,42.8765,'Тротуары центра'],coalprice:[74.535,42.905,'ж/м Арча-Бешик'],marshrutka:[74.620,42.885,'пр. Жибек Жолу'],stray:[74.585,42.832,'мкр Джал'],kiosks:[74.611,42.872,'ул. Советская'],ads:[74.596,42.874,'Перекрёстки центра'],lake:[74.600,42.888,'Большой Чуйский канал'],bazaar_fire:[74.618,42.938,'Рынок «Дордой»'],elevators:[74.640,42.840,'Микрорайоны'],school3:[74.520,42.905,'Новостройки на западе'],kindergarten:[74.560,42.860,'Детсады города'],hospital:[74.595,42.858,'Городская больница №1'],quakedrill:[74.570,42.858,'Старые хрущёвки'],scandal_quake:[74.585,42.880,'Мэрия'],parkingwar:[74.635,42.835,'Микрорайоны'],bikeacc:[74.6065,42.876,'Эркиндик'],roadrepair:[74.580,42.870,'Улицы на ремонте'],treecut:[74.625,42.860,'Сквер в центре'],garbage:[74.555,42.880,'Дворы запада'],landfill_fire:[74.665,42.925,'Городская свалка'],noise:[74.605,42.870,'Центр'],protest_tariff:[74.585,42.880,'У мэрии'],migrants:[74.480,42.900,'Новые жилмассивы'],taxi:[74.598,42.878,'Город'],monument:[74.604,42.8765,'пл. Ала-Тоо'],sewage:[74.592,42.862,'ул. Ахунбаева'],lights_off:[74.660,42.900,'Жилмассивы востока'],eco_protest:[74.604,42.8765,'пл. Ала-Тоо'],mall:[74.6065,42.879,'Дубовый парк'],busfare2:[74.596,42.883,'Автобусы'],snowroof:[74.6115,42.8765,'ЦУМ'],fountains:[74.604,42.8765,'пл. Ала-Тоо'],beggars:[74.590,42.877,'Перекрёстки'],expo:[74.700,42.880,'Восточная промзона'],ala_archa:[74.480,42.810,'Дорога в Ала-Арчу'],water_leak:[74.600,42.855,'Водопровод'],sport:[74.560,42.850,'Дворы'],tunnel:[74.587,42.876,'Чуй — Манаса'],zoo:[74.640,42.865,'Зоопарк'],minibus_price:[74.570,42.875,'Маршрутки'],rush:[74.566,42.874,'Ошский базар — Аламединский'],busfull:[74.6,42.877,'Остановки на Чуй'],blacksky:[74.598,42.872,'Весь город'],smog:[74.535,42.905,'ж/м Арча-Бешик'],tec:[74.646,42.884,'ТЭЦ Бишкека'],power:[74.612,42.866,'Центр'],snow:[74.600,42.836,'Южная магистраль'],sept:[74.587,42.875,'Чуй — Манаса'],marsh:[74.585,42.880,'Мэрия, пр. Чуй'],widen:[74.622,42.846,'пр. Айтматова, «Киргизия-1»'],poplars:[74.630,42.848,'пр. Айтматова'],tower:[74.598,42.866,'Центр, частный сектор'],trade:[74.566,42.874,'Ошский базар'],akorda:[74.500,42.890,'ж/м Ак-Ордо'],floor4:[74.585,42.832,'мкр Джал'],landfill:[74.665,42.925,'Городская свалка'],dogs:[74.645,42.860,'Восточная часть'],school:[74.640,42.830,'ж/м Кок-Жар'],park:[74.608,42.872,'Центр'],tsum:[74.6115,42.8765,'ЦУМ'],cross:[74.615,42.845,'пр. Айтматова'],fire:[74.628,42.842,'Выезды на пр. Айтматова'],flood:[74.590,42.858,'Южные улицы'],quake:[74.570,42.858,'Старые микрорайоны'],fare:[74.596,42.883,'Автобусные маршруты'],cabmin:[74.604,42.879,'Дом правительства'],summit:[74.604,42.8765,'пл. Ала-Тоо'],bike:[74.590,42.868,'ул. Ахунбаева'],oldcars:[74.620,42.880,'Магистрали'],potholes:[74.632,42.868,'Отремонтированная улица'],scandal:[74.585,42.880,'Мэрия'],protest:[74.585,42.880,'У мэрии'],dry:[74.630,42.848,'пр. Айтматова']};
+const PAT={brt:[74.640,42.873],ebus:[74.575,42.890],bikes:[74.600,42.852],storm:[74.585,42.838],osh:[74.566,42.874],egov:[74.586,42.879],monitors:[74.610,42.885],kinder:[74.520,42.870],seismic:[74.630,42.860],roads100:[74.560,42.855],solar:[74.650,42.850],pumps:[74.540,42.900],gas:[74.530,42.900],boil:[74.655,42.872],bus:[74.598,42.888],tram:[74.590,42.8775],parking:[74.616,42.871],aryk:[74.603,42.860],water:[74.505,42.885],heat:[74.646,42.888],waste:[74.665,42.920],schools:[74.638,42.834],lights:[74.596,42.877],parks:[74.575,42.842]};
+const SHORT={brt:'BRT по Жибек Жолу',ebus:'Электробусы',bikes:'Велодорожки',storm:'Ливнёвка',osh:'Новый Ошский базар',egov:'Онлайн-мэрия',monitors:'Датчики воздуха',kinder:'Детсады',seismic:'Сейсмоусиление',roads100:'Ремонт дорог',solar:'Солнечные панели',pumps:'Насосные станции',gas:'Газ в частном секторе',boil:'Котельные на газе',bus:'Автопарк',tram:'Трамвай',parking:'Паркинг',aryk:'Арыки',water:'Водопровод',heat:'Теплосети',waste:'Завод по сортировке',schools:'Новые школы',lights:'Умные светофоры',parks:'Новый парк'};
+
+// ===== новые события (реальные проблемы Бишкека) =====
+const MORE_EV=[
+{id:'heatwave',s:[2],t:'Жара +40: на окраинах пропала вода',d:'Насосы не справляются, верхние этажи и жилмассивы без воды днём. Люди стоят с вёдрами у колонок.',o:[
+ {t:'Пустить водовозы по жилмассивам',c:60,fx:{utl:4,tru:3},n:'Водовозы ходят по графику. Очереди короче.'},
+ {t:'Ввести график подачи воды по районам',c:0,fx:{utl:2,tru:-4},n:'Вода есть, но по часам. Соцсети кипят.'},
+ {t:'Запретить полив газонов и мойку машин',c:5,fx:{utl:3,grn:-3,ord:1},n:'Воды хватает, газоны желтеют.'}]},
+{id:'mudflow',s:[1],t:'Сель с гор: затоплены улицы на юге',d:'Ливень в горах, грязевой поток вынесло на Южную магистраль и в Арча-Бешик. Подвалы в воде.',o:[
+ {t:'МЧС и техника, откачка всю ночь',c:90,fx:{utl:4,tru:4},n:'К утру воду откачали. Жители благодарны.'},
+ {t:'Очистить арыки и ливнёвку только в центре',c:40,fx:{utl:1,tru:-3},n:'Центр сухой, окраины ждут.'},
+ {t:'Обвинить застройщиков, засыпавших русла',c:0,fx:{ord:3,tru:-2},n:'Справедливо, но вода никуда не делась.'}]},
+{id:'ice',s:[0],t:'Гололёд: травмпункты переполнены',d:'После оттепели ударил мороз. Тротуары — каток, за сутки сотни переломов.',o:[
+ {t:'Песок и соль на все тротуары',c:50,fx:{tru:3,grn:-1},n:'Ходить стало можно. Деревья соль не любят.'},
+ {t:'Обязать бизнес чистить перед входом',c:0,fx:{ord:3,tru:-1},n:'Половина послушалась.'},
+ {t:'Ничего: синоптики обещают потепление',c:0,fx:{tru:-6},n:'Потепление пришло через неделю.'}]},
+{id:'coalprice',s:[3,0],t:'Уголь подорожал вдвое',d:'Частный сектор жалуется: тонна угля стоит как пенсия. Люди переходят на мусор и покрышки.',o:[
+ {t:'Субсидировать качественный уголь для бедных',c:110,fx:{air:2,tru:4},n:'Меньше жгут мусор. Но это всё ещё уголь.'},
+ {t:'Раздавать брикеты вместо угля',c:80,fx:{air:4,tru:1},n:'Брикеты горят чище.'},
+ {t:'Не вмешиваться',c:0,fx:{air:-5,tru:-3},n:'Над жилмассивами чёрный дым от покрышек.'}]},
+{id:'marshrutka',s:[-1],t:'ДТП с маршруткой: водитель работал 16 часов',d:'Маршрутка влетела в столб на Жибек Жолу. Есть пострадавшие. Выясняется: водители без отдыха и страховки.',o:[
+ {t:'Жёсткие проверки перевозчиков',c:20,fx:{ord:4,trn:-2},n:'Часть маршрутов встала, остальные под контролем.'},
+ {t:'Тахографы и лимит часов для водителей',c:60,fx:{ord:3,tru:2},n:'Водители отдыхают. Аварий меньше.'},
+ {t:'Выразить соболезнования',c:0,fx:{tru:-4},n:'Через месяц всё повторилось.'}]},
+{id:'stray',s:[-1],t:'Стая собак напала на ребёнка в Джале',d:'Видео облетело всю страну. Родители требуют убрать бродячих собак из дворов.',o:[
+ {t:'Отлов, стерилизация и приюты',c:70,fx:{ord:3,tru:3},n:'Гуманно и медленно, но собак меньше.'},
+ {t:'Массовый отстрел',c:10,fx:{ord:2,tru:-6},n:'Зоозащитники вышли на площадь.'},
+ {t:'Поручить районам разобраться',c:0,fx:{tru:-3},n:'Районы поручили ЖЭКам.'}]},
+{id:'kiosks',s:[-1],t:'Киоски и павильоны заняли тротуары',d:'На Советской и Байтик Баатыра пройти можно только по проезжей части. У половины точек нет документов.',o:[
+ {t:'Снести незаконные павильоны',c:30,fx:{ord:6,tru:-3},n:'Тротуары свободны. Предприниматели в ярости.'},
+ {t:'Перенести в специальные торговые зоны',c:90,fx:{ord:5,tru:1},n:'Долго, но без скандала.'},
+ {t:'Обложить сбором и оставить',c:-40,fx:{ord:-4},n:'Казна пополнилась, ходить по-прежнему негде.'}]},
+{id:'ads',s:[-1],t:'Рекламные щиты закрыли фасады',d:'Билборды на каждом перекрёстке, растяжки через улицу. Архитекторы называют это визуальным мусором.',o:[
+ {t:'Убрать 60% конструкций',c:20,fx:{ord:5,tru:2},n:'Город стал чище. Рекламщики подали в суд.'},
+ {t:'Поднять налог на рекламу',c:-60,fx:{ord:1},n:'Щитов чуть меньше, денег больше.'},
+ {t:'Оставить как есть',c:0,fx:{ord:-3},n:'Скоро щиты появятся на памятниках.'}]},
+{id:'lake',s:[2],t:'Дети купаются в Большом Чуйском канале',d:'Жара, бассейнов не хватает. За лето уже утонули несколько подростков.',o:[
+ {t:'Открыть бесплатные бассейны и пляж на озере',c:80,fx:{tru:5},n:'Дети в безопасности.'},
+ {t:'Ограждения и патрули вдоль канала',c:40,fx:{ord:2,tru:1},n:'Купаться перестали. Почти.'},
+ {t:'Повесить таблички «Купаться запрещено»',c:2,fx:{tru:-3},n:'Таблички хорошо видны с воды.'}]},
+{id:'bazaar_fire',s:[-1],t:'Пожар на рынке «Дордой»',d:'Горят контейнеры, тысячи торговцев теряют товар. Пожарные не могут проехать между рядами.',o:[
+ {t:'Все пожарные расчёты и помощь пострадавшим',c:100,fx:{tru:5,ord:1},n:'Пожар потушен, торговцам помогли.'},
+ {t:'Потушить и закрыть рынок на проверку',c:30,fx:{ord:5,tru:-4},n:'Рынок стоит неделю. Торговцы перекрыли дорогу.'},
+ {t:'Это частный рынок, пусть разбираются сами',c:0,fx:{tru:-7},n:'Торговцы этого не забудут.'}]},
+{id:'elevators',s:[-1],t:'В многоэтажках не работают лифты',d:'Лифтам по 40 лет. Пожилые люди неделями не выходят из квартир на 9 этаже.',o:[
+ {t:'Программа замены лифтов 50 на 50 с жильцами',c:120,fx:{utl:4,tru:4},n:'Первые 100 лифтов заменены.'},
+ {t:'Отремонтировать только самые опасные',c:50,fx:{utl:2,tru:1},n:'Опасные починили, остальные скрипят.'},
+ {t:'Это забота жильцов и ТСЖ',c:0,fx:{tru:-5},n:'Пенсионеры пишут жалобы.'}]},
+{id:'school3',s:[3],t:'Третья смена в школах новостроек',d:'В школах на 1000 мест учатся 4000 детей. Уроки заканчиваются в восемь вечера.',o:[
+ {t:'Арендовать здания под временные классы',c:90,fx:{tru:4},n:'Третья смена исчезла в трёх районах.'},
+ {t:'Перевести старшие классы на онлайн',c:10,fx:{tru:-3,trn:1},n:'Родители недовольны качеством.'},
+ {t:'Запретить новую застройку без школ',c:0,fx:{ord:5,tru:2},n:'Застройщики начали строить школы. Медленно.'}]},
+{id:'kindergarten',s:[-1],t:'Очередь в детсады — 40 тысяч детей',d:'Мамы не могут выйти на работу. Частные сады стоят как половина зарплаты.',o:[
+ {t:'Ваучеры на частные детсады',c:100,fx:{tru:6},n:'Очередь сократилась вдвое.'},
+ {t:'Открыть группы в пустующих зданиях',c:60,fx:{tru:3,ord:1},n:'Тесно, но дети пристроены.'},
+ {t:'Обещать новые сады к концу срока',c:0,fx:{tru:-2},n:'Обещание запомнили.'}]},
+{id:'hospital',s:[0],t:'Больницы переполнены: ОРВИ и смог',d:'Скорая едет по 2 часа. В коридорах лежат пациенты с бронхитом и пневмонией.',o:[
+ {t:'Временные пункты приёма в школах',c:70,fx:{tru:4,utl:-1},n:'Очереди меньше, школы на каникулах.'},
+ {t:'Купить новые машины скорой',c:120,fx:{tru:5},n:'Скорая теперь приезжает за 30 минут.'},
+ {t:'Попросить Минздрав прислать врачей',c:0,fx:{tru:-2},n:'Минздрав ответил, что врачей нет.'}]},
+{id:'quakedrill',s:[-1],t:'Учёные: 30% зданий не выдержат землетрясение',d:'Бишкек в сейсмической зоне 9 баллов. Аудит показал, что многие старые хрущёвки опасны.',o:[
+ {t:'Отселить жильцов самых опасных домов',c:150,fx:{ord:4,tru:2},n:'Спасли тысячи людей — если тряхнёт.'},
+ {t:'Учения во всех школах и больницах',c:20,fx:{ord:2,tru:1},n:'Дети знают, куда бежать.'},
+ {t:'Засекретить отчёт',c:0,fx:{tru:-3},n:'Отчёт утёк через месяц.',later:{id:'scandal_quake',in:2,p:.7}}]},
+{id:'scandal_quake',chain:1,t:'Опубликован секретный сейсмоотчёт',d:'Журналисты выложили список домов, которые рухнут при землетрясении. Мэрия знала и молчала.',o:[
+ {t:'Признать ошибку и начать отселение',c:120,fx:{tru:-2,ord:3},n:'Лучше поздно.'},
+ {t:'Назвать отчёт устаревшим',c:0,fx:{tru:-9},n:'Учёные выступили с опровержением.'}]},
+{id:'parkingwar',s:[-1],t:'Машины на газонах и тротуарах',d:'В микрорайонах некуда ставить машины. Газоны превратились в грязь, коляски не проехать.',o:[
+ {t:'Эвакуатор и штрафы',c:0,fx:{ord:5,grn:2,tru:-4},n:'Газоны свободны. Водители злы.'},
+ {t:'Сделать платные парковки во дворах',c:50,fx:{ord:3,trn:1},n:'Порядок, но платно.'},
+ {t:'Ограждения вокруг газонов',c:40,fx:{grn:3},n:'Машины встали на тротуары.'}]},
+{id:'bikeacc',s:[1,2],t:'Самокаты и велосипеды на тротуарах',d:'Прокат электросамокатов вырос в 10 раз. За месяц десятки наездов на пешеходов.',o:[
+ {t:'Ограничить скорость до 15 км/ч',c:0,fx:{ord:3,tru:1},n:'Аварий меньше, прокатчики недовольны.'},
+ {t:'Строить велодорожки',c:90,fx:{trn:3,air:1,tru:2},n:'Первые километры готовы.'},
+ {t:'Запретить самокаты в центре',c:0,fx:{ord:2,trn:-1,tru:-3},n:'Молодёжь против.'}]},
+{id:'roadrepair',s:[1,2],t:'Весь город перекопан ремонтами',d:'Одновременно ремонтируют 40 улиц. Объезды, пыль, пробки. Подрядчики не успевают.',o:[
+ {t:'Ремонт только ночью',c:60,fx:{trn:4,tru:2},n:'Днём проехать можно. Ночью шумно.'},
+ {t:'Перенести половину ремонтов на следующий год',c:-30,fx:{trn:2},n:'Пробок меньше, ямы остались.'},
+ {t:'Штрафовать подрядчиков за срыв сроков',c:0,fx:{ord:3,trn:1},n:'Подрядчики зашевелились.'}]},
+{id:'treecut',s:[1,3],t:'Ночью вырубили сквер под стройку',d:'Жители проснулись — на месте сквера забор. Разрешение выдано районной администрацией.',o:[
+ {t:'Остановить стройку, высадить деревья',c:40,fx:{grn:4,tru:5,ord:2},n:'Сквер вернули. Застройщик в суде.'},
+ {t:'Обязать застройщика высадить в 5 раз больше',c:0,fx:{grn:2,ord:1},n:'Саженцы посадили на окраине.'},
+ {t:'Разрешение законное, ничего не делать',c:0,fx:{grn:-4,tru:-5},n:'Активисты приковали себя к забору.'}]},
+{id:'garbage',s:[2],t:'Мусор не вывозят неделю',d:'Мусоровозы сломаны, контейнеры переполнены. В жару стоит запах, появились крысы.',o:[
+ {t:'Арендовать частные мусоровозы',c:80,fx:{ord:4,tru:3},n:'Дворы чистые.'},
+ {t:'Субботник всем городом',c:10,fx:{ord:2,tru:1},n:'Сфотографировались, убрали половину.'},
+ {t:'Повысить тариф на вывоз мусора',c:-30,fx:{ord:2,tru:-5},n:'Мусор вывозят. Квитанции выросли.'}]},
+{id:'landfill_fire',s:[2,3],t:'Горит городская свалка',d:'Дым от свалки накрыл восток города. Пожарные тушат уже третьи сутки.',o:[
+ {t:'Засыпать грунтом и тушить',c:60,fx:{air:4,tru:2},n:'Потушили. До следующего раза.'},
+ {t:'Огородить и охранять от поджогов',c:40,fx:{air:2,ord:2},n:'Новых возгораний меньше.'},
+ {t:'Ждать дождя',c:0,fx:{air:-6,tru:-4},n:'Дождь пошёл через 10 дней.'}]},
+{id:'noise',s:[2],t:'Ночные клубы и кафе: жильцы не спят',d:'Музыка до 5 утра в жилых домах. Жалобы в мэрию — тысячи.',o:[
+ {t:'Тишина после 23:00, штрафы',c:0,fx:{ord:4,tru:2},n:'Жильцы выспались. Бизнес недоволен.'},
+ {t:'Обязать шумоизоляцию',c:0,fx:{ord:2},n:'Через полгода будет тише.'},
+ {t:'Не мешать бизнесу',c:0,fx:{tru:-4},n:'Жильцы пишут в прокуратуру.'}]},
+{id:'protest_tariff',s:[0],t:'Счета за отопление выросли на 30%',d:'Люди получили квитанции и вышли к мэрии. «Платим больше, а в квартирах +14».',o:[
+ {t:'Пересчитать тариф для тех, у кого холодно',c:70,fx:{tru:5,utl:-1},n:'Справедливо. Теплосети теряют деньги.'},
+ {t:'Объяснить, что тариф устанавливает государство',c:0,fx:{tru:-5},n:'Люди не услышали.'},
+ {t:'Установить счётчики тепла в домах',c:120,fx:{utl:4,tru:3},n:'Каждый платит за своё.'}]},
+{id:'migrants',s:[-1],t:'Новые жилмассивы без дорог и школ',d:'Каждый год в город переезжают десятки тысяч людей. Целые улицы живут без асфальта и канализации.',o:[
+ {t:'Узаконить и подвести коммуникации',c:150,fx:{utl:4,tru:6,ord:2},n:'Жилмассивы стали частью города.'},
+ {t:'Только дорога и свет',c:60,fx:{trn:2,tru:3},n:'Уже лучше.'},
+ {t:'Запретить новые самострои',c:0,fx:{ord:3,tru:-4},n:'Самострои продолжаются тайно.'}]},
+{id:'taxi',s:[-1],t:'Такси-агрегаторы: водители бастуют',d:'Комиссия выросла, тысячи таксистов отключили приложения. Вечером не уехать.',o:[
+ {t:'Посредничать в переговорах',c:0,fx:{trn:2,tru:2},n:'Договорились о снижении комиссии.'},
+ {t:'Пустить больше автобусов вечером',c:50,fx:{trn:3,tru:1},n:'Люди пересели на автобусы.'},
+ {t:'Не вмешиваться в частный бизнес',c:0,fx:{trn:-3},n:'Забастовка длилась неделю.'}]},
+{id:'monument',s:[-1],t:'Предлагают снести старый советский памятник',d:'Депутаты хотят освободить место под новый торговый центр. Историки и пенсионеры против.',o:[
+ {t:'Сохранить и отреставрировать',c:40,fx:{tru:3,ord:1},n:'Памятник отреставрирован.'},
+ {t:'Перенести в парк',c:60,fx:{tru:1},n:'Компромисс.'},
+ {t:'Снести под ТЦ',c:-80,fx:{tru:-6,ord:-2},n:'Деньги в казне, у памятника — митинг.'}]},
+{id:'sewage',s:[2],t:'Канализация прорвалась на улице Ахунбаева',d:'Старые трубы не выдержали. Улица в нечистотах, запах на весь квартал.',o:[
+ {t:'Аварийная замена участка трубы',c:80,fx:{utl:4,tru:2},n:'Заменили за три дня.'},
+ {t:'Заплатка и откачка',c:20,fx:{utl:1},n:'Держится. Пока.'},
+ {t:'Ждать финансирования из республики',c:0,fx:{utl:-4,tru:-4},n:'Ждали месяц.'}]},
+{id:'lights_off',s:[3,0],t:'Темно: не горят фонари в жилмассивах',d:'Вечером улицы без света. Участились грабежи и ДТП с пешеходами.',o:[
+ {t:'Поставить фонари на солнечных панелях',c:90,fx:{ord:4,utl:2,tru:3},n:'Светло и экономно.'},
+ {t:'Починить старые',c:40,fx:{ord:2,tru:1},n:'Горят через один.'},
+ {t:'Раздать жителям светоотражатели',c:5,fx:{tru:-2},n:'Над этим смеялись.'}]},
+{id:'eco_protest',s:[0],t:'Митинг «Хочу дышать» на Ала-Тоо',d:'Тысячи людей в масках требуют от мэрии реальных мер против смога.',o:[
+ {t:'Выйти к людям и представить план',c:0,fx:{tru:5},n:'Люди дали вам шанс. Теперь нужно выполнять.'},
+ {t:'Пригласить активистов в рабочую группу',c:20,fx:{tru:3,air:1},n:'Активисты помогают с мониторингом.'},
+ {t:'Не согласовывать митинг',c:0,fx:{tru:-8,ord:-2},n:'Пришли ещё больше людей.'}]},
+{id:'mall',s:[-1],t:'Застройщик просит отдать парк под ТЦ',d:'Обещает 2000 рабочих мест и новую площадь. Часть Дубового парка уйдёт под парковку.',o:[
+ {t:'Отказать',c:0,fx:{grn:2,tru:3},n:'Парк сохранён.'},
+ {t:'Разрешить, но без вырубки деревьев',c:-50,fx:{ord:-2,grn:-1},n:'Деревья «случайно» засохли через год.'},
+ {t:'Разрешить полностью',c:-180,fx:{grn:-8,tru:-7},n:'Казна полна. Горожане помнят.'}]},
+{id:'busfare2',s:[-1],t:'Электронные билеты не работают',d:'Терминалы в автобусах зависают, кондукторы требуют наличные, сдачи нет.',o:[
+ {t:'Сменить оператора системы',c:70,fx:{trn:3,ord:3},n:'Терминалы работают.'},
+ {t:'Временно бесплатный проезд',c:60,fx:{trn:2,tru:4},n:'Люди довольны, бюджет — нет.'},
+ {t:'Оставить кондукторов',c:0,fx:{ord:-2,tru:-1},n:'Наличка снова в ходу.'}]},
+{id:'snowroof',s:[0],t:'С крыш падают сосульки и снег',d:'Глыба льда упала на прохожего у ЦУМа. Крыши никто не чистит.',o:[
+ {t:'Альпинисты и чистка крыш',c:40,fx:{ord:2,tru:3},n:'Крыши чистые.'},
+ {t:'Огородить опасные места лентой',c:5,fx:{ord:1},n:'Ленту сорвало ветром.'},
+ {t:'Штрафовать управляющие компании',c:0,fx:{ord:3},n:'Компании зашевелились.'}]},
+{id:'fountains',s:[2],t:'Фонтаны в центре сухие',d:'Летом фонтаны на Ала-Тоо и в Дубовом парке не работают. Насосы украдены.',o:[
+ {t:'Отремонтировать и включить',c:50,fx:{tru:3,grn:1},n:'Дети бегают у фонтанов.'},
+ {t:'Отдать фонтаны в аренду бизнесу',c:-20,fx:{tru:-1},n:'Работают за рекламу.'},
+ {t:'Сэкономить воду',c:0,fx:{utl:1,tru:-2},n:'Центр выглядит заброшенным.'}]},
+{id:'beggars',s:[0],t:'Дети просят милостыню на перекрёстках',d:'Зимой на морозе. За ними стоят взрослые «организаторы».',o:[
+ {t:'Соцслужбы и приют, проверка «организаторов»',c:60,fx:{ord:4,tru:3},n:'Нашли сеть, дети в безопасности.'},
+ {t:'Убрать с центральных улиц',c:10,fx:{ord:1,tru:-2},n:'Дети переехали на окраины.'}]},
+{id:'expo',s:[1,2],t:'Инвесторы из Китая хотят строить завод в черте города',d:'Обещают 3000 рабочих мест и налоги. Экологи предупреждают о выбросах.',o:[
+ {t:'Только за городом и с фильтрами',c:0,fx:{air:1,tru:2,ord:2},n:'Инвестор думает.'},
+ {t:'Принять как есть',c:-150,fx:{air:-6,tru:1},n:'Рабочие места есть, дыма тоже.'},
+ {t:'Отказать',c:0,fx:{tru:-1},n:'Инвестор ушёл в Алматы.'}]},
+{id:'ala_archa',s:[2],t:'Пробки на дороге в Ала-Арчу',d:'В выходные весь город едет в горы. Дорога стоит, у ущелья горы мусора.',o:[
+ {t:'Пустить автобусы в горы по выходным',c:40,fx:{trn:2,air:1,tru:3},n:'Люди едут на автобусе.'},
+ {t:'Платный въезд, деньги на уборку',c:-20,fx:{grn:3,tru:-2},n:'Чище, но платно.'},
+ {t:'Это не город, а нацпарк',c:0,fx:{tru:-1},n:'Ничего не изменилось.'}]},
+{id:'water_leak',s:[-1],t:'Половина воды теряется в трубах',d:'Аудит: 45% питьевой воды утекает из старых сетей. При этом на окраинах её не хватает.',o:[
+ {t:'Найти и заменить худшие участки',c:100,fx:{utl:5},n:'Потери снизились до 35%.'},
+ {t:'Установить счётчики, чтобы считать',c:40,fx:{utl:2,ord:1},n:'Теперь вы знаете масштаб.'},
+ {t:'Отложить',c:0,fx:{utl:-3},n:'Трубы стареют дальше.'}]},
+{id:'sport',s:[1,2],t:'Дворовые спортплощадки разваливаются',d:'Ржавые турники и разбитые корты. Подростки проводят время в подъездах.',o:[
+ {t:'Новые площадки в каждом районе',c:80,fx:{tru:4,grn:1},n:'Площадки заполнены с утра до ночи.'},
+ {t:'Отдать площадки спонсорам',c:0,fx:{tru:1},n:'Логотипы есть, площадок мало.'}]},
+{id:'tunnel',s:[-1],t:'Подземные переходы затоплены и без света',d:'Переходы на Чуй и Манаса — тёмные и в воде. Люди бегут через дорогу поверху.',o:[
+ {t:'Отремонтировать и поставить лифты',c:90,fx:{trn:2,ord:3,tru:3},n:'Переходы снова работают.'},
+ {t:'Сделать наземные переходы со светофором',c:40,fx:{trn:-1,tru:2},n:'Безопаснее, но пробки.'},
+ {t:'Закрыть переходы',c:0,fx:{tru:-4},n:'Где теперь переходить — неясно.'}]},
+{id:'zoo',s:[-1],t:'Животные в зоопарке голодают',d:'Блогер показал худых медведей в тесных клетках. Петиция набрала 50 тысяч подписей.',o:[
+ {t:'Финансировать и перестроить вольеры',c:60,fx:{tru:3},n:'Животным лучше.'},
+ {t:'Передать зоопарк фонду',c:0,fx:{tru:1},n:'Фонд обещает ремонт.'}]},
+{id:'minibus_price',s:[-1],t:'Перевозчики подняли проезд до 30 сомов',d:'Без согласования с мэрией. Студенты и пенсионеры возмущены.',o:[
+ {t:'Компенсировать перевозчикам разницу',c:80,fx:{tru:4},n:'Цена вернулась.'},
+ {t:'Отозвать лицензии нарушителям',c:0,fx:{ord:4,trn:-3},n:'Маршрутов стало меньше.'},
+ {t:'Согласиться с новой ценой',c:0,fx:{tru:-5},n:'Проезд подорожал.'}]},
+];
+
+// ===== затяжные кризисы: решаются за несколько месяцев =====
+const CRISES=[
+{id:'smogc',n:'Смоговый кризис',e:'🌫️',stat:'air',season:[0],when:()=>S.st.air<48,dur:4,grow:12,start:55,
+ win:{air:10,tru:6},lose:{air:-10,tru:-10},at:[74.598,42.872,'Весь город'],
+ why:'Бишкек первый в мире по грязному воздуху. Нужно несколько месяцев последовательных мер.',
+ st:[
+ {t:'Смог: город задыхается',d:'AQI за 300 уже третий день. Нужен план — разовыми мерами не обойтись.',o:[
+  {t:'Экстренно: остановить угольные котельные мэрии',c:60,fx:{utl:-3},sev:-20,n:'Котельные переводят на мазут и газ. Часть домов прохладнее.'},
+  {t:'Запретить сжигание мусора и шин, рейды',c:25,fx:{tru:-2,ord:2},sev:-12,n:'Рейды идут каждую ночь.'},
+  {t:'Пока только раздать маски',c:20,fx:{},sev:-3,n:'Маски не помогают от смога.'}]},
+ {t:'Смог: частный сектор продолжает топить углём',d:'60% выбросов — печи в жилмассивах. Без альтернативы люди будут мёрзнуть.',o:[
+  {t:'Ночной льготный тариф на электричество для обогрева',c:70,fx:{utl:-4,tru:3},sev:-22,n:'Тысячи домов перешли на электрообогрев ночью.'},
+  {t:'Раздать бездымные брикеты',c:50,fx:{tru:2},sev:-14,n:'Дыма заметно меньше.'},
+  {t:'Штрафовать за уголь',c:0,fx:{tru:-6},sev:-6,n:'Люди топят тайком по ночам.'}]},
+ {t:'Смог: транспорт добавляет свою долю',d:'Пробки и старые машины в безветренные дни делают воздух ещё хуже.',o:[
+  {t:'Бесплатный автобус в дни смога',c:60,fx:{trn:3,tru:2},sev:-15,n:'Машин в центре меньше.'},
+  {t:'Запрет въезда грузовиков днём',c:0,fx:{trn:-2,ord:1},sev:-12,n:'Грузовики ездят ночью.'},
+  {t:'Ничего не делать с транспортом',c:0,fx:{},sev:0,n:'Пробки дымят дальше.'}]},
+ {t:'Смог: последний рывок до весны',d:'Ещё месяц холодов. Люди ждут, сдержите ли вы обещания.',o:[
+  {t:'Посадить зелёный пояс и полить его весной',c:80,fx:{grn:4},sev:-14,n:'Эффект будет со временем.'},
+  {t:'Сеть датчиков воздуха и открытые данные',c:40,fx:{tru:4},sev:-10,n:'Люди видят, где и почему грязно.'},
+  {t:'Объявить, что кризис решён',c:0,fx:{tru:-4},sev:5,n:'Датчики показывают обратное.'}]}]},
+{id:'trafc',n:'Транспортный коллапс',e:'🚗',stat:'trn',season:[3],when:()=>S.st.trn<45,dur:3,grow:12,start:55,
+ win:{trn:10,tru:5},lose:{trn:-10,tru:-8},at:[74.587,42.875,'Чуй — Манаса'],
+ why:'Начался учебный год, пробки 10 баллов. Нужно разгрузить город за несколько месяцев.',
+ st:[
+ {t:'Коллапс: город встал',d:'Машины стоят по часу. Скорые и пожарные не могут проехать.',o:[
+  {t:'Выделенные полосы для автобусов и скорых',c:50,fx:{tru:-2},sev:-20,n:'Автобусы и скорые поехали.'},
+  {t:'Сдвинуть начало работы госслужб на 10:00',c:0,fx:{tru:1},sev:-10,n:'Пик стал мягче.'},
+  {t:'Ждать, пока «рассосётся»',c:0,fx:{tru:-3},sev:0,n:'Не рассосалось.'}]},
+ {t:'Коллапс: автобусов не хватает',d:'Люди не могут пересесть с машин — автобусы переполнены и ходят раз в 20 минут.',o:[
+  {t:'Срочно взять в лизинг 100 автобусов',c:120,fx:{tru:3},sev:-22,n:'Интервалы сократились до 8 минут.'},
+  {t:'Пустить маршрутки на усиление',c:0,fx:{air:-3,ord:-2},sev:-12,n:'Уехать проще, дышать — хуже.'},
+  {t:'Повысить цену парковки в центре',c:-30,fx:{tru:-3},sev:-8,n:'Часть водителей пересела на автобусы.'}]},
+ {t:'Коллапс: перекрёстки не справляются',d:'Светофоры настроены 20 лет назад. Каждый перекрёсток — бутылочное горлышко.',o:[
+  {t:'Перенастроить светофоры по данным',c:60,fx:{ord:2},sev:-18,n:'«Зелёная волна» на Чуй.'},
+  {t:'Развязки на трёх главных перекрёстках',c:150,fx:{grn:-3},sev:-25,n:'Стройка, но потом станет лучше.'},
+  {t:'Регулировщики',c:20,fx:{},sev:-8,n:'Помогает, пока они стоят.'}]}]},
+{id:'waterc',n:'Водный кризис',e:'💧',stat:'utl',season:[2],when:()=>S.st.utl<50,dur:3,grow:12,start:55,
+ win:{utl:10,tru:5},lose:{utl:-10,tru:-8},at:[74.505,42.885,'Жилмассивы на западе'],
+ why:'Жара и старые сети: в десятках районов нет воды. Нужно продержаться лето.',
+ st:[
+ {t:'Вода: жилмассивы без воды',d:'В Ак-Ордо и Арча-Бешике вода идёт 2 часа в сутки.',o:[
+  {t:'Водовозы и временные резервуары',c:70,fx:{tru:3},sev:-18,n:'Людям есть что пить.'},
+  {t:'Ограничить полив и мойки',c:0,fx:{grn:-3,tru:-1},sev:-10,n:'Воды больше, газоны жёлтые.'},
+  {t:'Ждать прохлады',c:0,fx:{tru:-4},sev:0,n:'Жара только усилилась.'}]},
+ {t:'Вода: насосные станции выходят из строя',d:'Насосам по 50 лет, они перегреваются и ломаются один за другим.',o:[
+  {t:'Купить новые насосы',c:110,fx:{utl:3},sev:-24,n:'Давление в сети выросло.'},
+  {t:'Ремонтные бригады круглосуточно',c:50,fx:{},sev:-14,n:'Чинят быстрее, чем ломается.'},
+  {t:'Отключать воду по графику',c:0,fx:{tru:-4},sev:-6,n:'Вода есть, но по расписанию.'}]},
+ {t:'Вода: утечки съедают всё',d:'Половина воды уходит в землю из дырявых труб.',o:[
+  {t:'Заменить магистральные участки',c:130,fx:{utl:4},sev:-25,n:'Потери снизились.'},
+  {t:'Найти и заварить крупные утечки',c:50,fx:{},sev:-14,n:'Самые большие дыры закрыты.'},
+  {t:'Повысить тариф для экономии',c:-30,fx:{tru:-5},sev:-6,n:'Экономят. Злятся.'}]}]},
+{id:'heatc',n:'Тепловой кризис',e:'🥶',stat:'utl',season:[0],when:()=>S.st.utl<42,dur:3,grow:14,start:55,
+ win:{utl:10,tru:6},lose:{utl:-10,tru:-12},at:[74.646,42.884,'ТЭЦ Бишкека'],
+ why:'ТЭЦ работает на пределе, трубы рвутся одна за другой. Нужно пережить зиму.',
+ st:[
+ {t:'Тепло: квартиры +12',d:'Изношенные трубы теряют тепло, на верхних этажах холодно.',o:[
+  {t:'Аварийные бригады на каждый район',c:70,fx:{tru:2},sev:-18,n:'Порывы устраняют за сутки.'},
+  {t:'Раздать обогреватели пенсионерам',c:40,fx:{utl:-2,tru:3},sev:-8,n:'Тепло, но сети перегружены.'},
+  {t:'Сказать, что норма соблюдается',c:0,fx:{tru:-5},sev:2,n:'Люди показали термометры в соцсетях.'}]},
+ {t:'Тепло: ТЭЦ на пределе',d:'Угля хватает на две недели, один котёл остановлен.',o:[
+  {t:'Срочно закупить уголь и запчасти',c:120,fx:{air:-2},sev:-24,n:'ТЭЦ работает на полную.'},
+  {t:'Просить помощи у правительства',c:0,fx:{tru:-1},sev:-10,n:'Правительство помогло наполовину.'},
+  {t:'Снизить температуру в сети',c:0,fx:{tru:-5},sev:-4,n:'Экономно и холодно.'}]},
+ {t:'Тепло: последний месяц зимы',d:'Сети держатся на заплатках. Одна большая авария — и микрорайоны замёрзнут.',o:[
+  {t:'Заменить самый опасный участок магистрали',c:110,fx:{utl:3},sev:-22,n:'Магистраль выдержит.'},
+  {t:'Дежурство спасателей и пункты обогрева',c:40,fx:{tru:2},sev:-12,n:'Готовы к худшему.'},
+  {t:'Молиться о тёплом феврале',c:0,fx:{},sev:0,n:'Февраль был холодным.'}]}]},
+{id:'floodc',n:'Селевая угроза',e:'🌊',stat:'utl',season:[1],when:()=>true,dur:3,grow:10,start:50,
+ win:{utl:6,ord:4,tru:5},lose:{utl:-8,tru:-10,ord:-4},at:[74.590,42.840,'Южные районы'],
+ why:'Снег в горах тает быстро, синоптики предупреждают о селях. Есть время подготовиться.',
+ st:[
+ {t:'Сель: арыки и ливнёвка забиты',d:'Если пойдёт сильный дождь, вода пойдёт по улицам.',o:[
+  {t:'Очистить все арыки и коллекторы',c:60,fx:{grn:2},sev:-20,n:'Вода уходит туда, куда надо.'},
+  {t:'Очистить только главные',c:25,fx:{},sev:-10,n:'Центр готов, окраины — нет.'},
+  {t:'Отложить',c:0,fx:{},sev:0,n:'Мусор в арыках копится.'}]},
+ {t:'Сель: дома в русле реки',d:'В зоне риска — сотни самостроев у Ала-Арчи и Аламедина.',o:[
+  {t:'Укрепить берега дамбами',c:110,fx:{ord:2},sev:-24,n:'Берега укреплены.'},
+  {t:'Предупредить и подготовить эвакуацию',c:20,fx:{tru:2},sev:-12,n:'Люди знают, куда бежать.'},
+  {t:'Снести самострои в русле',c:30,fx:{ord:4,tru:-6},sev:-16,n:'Безопасно, но жестоко.'}]},
+ {t:'Сель: ливни начались',d:'Синоптики: в ближайшие дни возможен сход селей.',o:[
+  {t:'Дежурство МЧС, техника на позициях',c:60,fx:{tru:3},sev:-18,n:'Готовы.'},
+  {t:'Временно отселить людей из опасных зон',c:50,fx:{tru:-2},sev:-16,n:'Если сойдёт — никто не пострадает.'},
+  {t:'Надеяться, что обойдётся',c:0,fx:{},sev:5,n:'Не обошлось.'}]}]}
+];
+
+// ===== дополнительные большие проекты =====
+const MORE_PR=[
+{id:'brt',n:'Скоростной автобус BRT по Жибек Жолу',d:'Отдельная полоса, станции как у метро, автобус каждые 3 минуты.',c:650,q:4,fx:{trn:9,air:2,tru:4},m:{trn:1}},
+{id:'ebus',n:'120 электробусов',d:'Тихие и без выхлопа. Заменят самые старые дизельные автобусы.',c:480,q:3,fx:{air:5,trn:4,tru:3},m:{air:1}},
+{id:'bikes',n:'80 км велодорожек',d:'Связанная сеть от Южной магистрали до центра.',c:220,q:2,fx:{trn:3,air:2,grn:2},m:{trn:1}},
+{id:'storm',n:'Ливнёвая канализация на юге',d:'Чтобы улицы не тонули при каждом дожде и селе.',c:380,q:3,fx:{utl:6,ord:2},cr:{floodc:-8}},
+{id:'osh',n:'Реконструкция Ошского базара',d:'Пожарные проезды, крытые ряды, парковка. Порядок вместо хаоса.',c:420,q:4,fx:{ord:8,trn:3,tru:2},m:{ord:1}},
+{id:'egov',n:'Онлайн-мэрия',d:'Справки, разрешения и жалобы через приложение. Меньше очередей и взяток.',c:160,q:2,fx:{ord:5,tru:4},m:{ord:1},anti:1},
+{id:'monitors',n:'Сеть датчиков воздуха',d:'200 датчиков и открытая карта: видно, кто и где загрязняет.',c:90,q:1,fx:{air:2,tru:3},cr:{smogc:-4}},
+{id:'kinder',n:'20 новых детсадов',d:'Сократит очередь в детсады вдвое.',c:520,q:4,fx:{tru:9},m:{tru:1}},
+{id:'seismic',n:'Сейсмоусиление старых домов',d:'Укрепить 300 опасных хрущёвок.',c:600,q:5,fx:{ord:6,tru:6}},
+{id:'roads100',n:'Ремонт 100 км дорог',d:'Ямочный ремонт по всему городу и новые тротуары.',c:350,q:3,fx:{trn:6,tru:3}},
+{id:'solar',n:'Солнечные панели на школах и больницах',d:'Свет есть даже при веерных отключениях.',c:300,q:3,fx:{utl:5,air:1},m:{utl:1}},
+{id:'pumps',n:'Новые насосные станции',d:'Вода на верхних этажах и в жилмассивах даже в жару.',c:330,q:3,fx:{utl:7},cr:{waterc:-8}},
+];
+
+EV.push(...MORE_EV);PR.push(...MORE_PR);
+// ===== обращения жителей =====
+const LET=[
+// нелепые и странные
+{id:'l_shawarma',who:'Эрмек, 23 года',at:'12 мкр',k:'silly',t:'Предлагаю поставить памятник шаурме у Ошского базара. Это символ города, все её едят!',o:[
+ {t:'Поддержать как арт-объект',c:25,fx:{tru:1,ord:-1},n:'Памятник шаурме стал местом для селфи. Туристы в восторге, архитекторы — нет.'},
+ {t:'Вежливо поблагодарить за идею',c:0,fx:{},n:'Эрмек обещал прислать ещё идеи.'}]},
+{id:'l_sea',who:'Канат, 31 год',at:'Асанбай',k:'silly',t:'Почему в Бишкеке нет моря? Предлагаю выкопать большое озеро на месте свалки и сделать пляж.',o:[
+ {t:'Поручить изучить идею городского пруда',c:15,fx:{tru:1},n:'Специалисты посчитали: дорого, но небольшой пруд в парке возможен.'},
+ {t:'Ответить, что море пока не по бюджету',c:0,fx:{},n:'Канат поставил грустный смайлик.'}]},
+{id:'l_pigeons',who:'Гульнара Асановна, 68 лет',at:'Старый центр',k:'silly',t:'Голуби на площади слишком толстые. Их перекармливают. Прошу запретить кормить голубей хлебом.',o:[
+ {t:'Повесить таблички про голубей',c:5,fx:{ord:1},n:'Таблички повесили. Голуби их проигнорировали.'},
+ {t:'Ответить с уважением и не принимать мер',c:0,fx:{},n:'Гульнара Асановна продолжит наблюдение.'}]},
+{id:'l_monorail',who:'Тимур, 19 лет',at:'Тунгуч',k:'silly',t:'Сделайте монорельс как в Дубае! Я видел в TikTok, это быстро и красиво.',o:[
+ {t:'Пригласить Тимура на урбан-форум',c:5,fx:{tru:1},n:'Тимур выступил на форуме и теперь хочет стать урбанистом.'},
+ {t:'Ответить, что сначала автобусы',c:0,fx:{},n:'Тимур согласился, но монорельс всё равно круче.'}]},
+{id:'l_dogs_names',who:'Айдай, 27 лет',at:'Джал',k:'silly',t:'Давайте дадим всем уличным собакам имена и сделаем им паспорта. Они тоже жители города!',o:[
+ {t:'Запустить чипирование собак',c:30,fx:{ord:2,tru:1},n:'Собаки с чипами — проще стерилизовать и найти хозяина.'},
+ {t:'Поблагодарить',c:0,fx:{},n:'Айдай назвала собаку у подъезда в честь мэра.'}]},
+{id:'l_music',who:'Бакыт, 45 лет',at:'Восток-5',k:'silly',t:'Включайте на остановках музыку Токтогула, чтобы люди не скучали, пока ждут автобус.',o:[
+ {t:'Сделать «музыкальные остановки» в центре',c:20,fx:{tru:1},n:'Иностранцы снимают видео. Местные делают тише.'},
+ {t:'Лучше сделаем, чтобы автобус приходил быстрее',c:0,fx:{},n:'Бакыт ответил: «Тоже хорошо».'}]},
+{id:'l_snowman',who:'Школа №61, 4 «Б» класс',at:'Кок-Жар',k:'silly',t:'Дорогой мэр! Проведите конкурс снеговиков на площади. Мы обещаем слепить самого большого!',o:[
+ {t:'Провести конкурс',c:10,fx:{tru:2},n:'Победил снеговик высотой 3 метра. 4 «Б» в новостях.'},
+ {t:'Пожелать удачи',c:0,fx:{},n:'Дети слепили снеговика во дворе.'}]},
+{id:'l_rename',who:'Нурлан, 52 года',at:'Аламедин-1',k:'silly',t:'Предлагаю переименовать мою улицу. Сейчас она называется как другая улица в соседнем районе, таксисты всегда путают.',o:[
+ {t:'Рассмотреть на комиссии по топонимике',c:5,fx:{ord:1},n:'Улицу переименовали. Таксисты всё равно путают.'},
+ {t:'Отказать: переименования дорого стоят',c:0,fx:{},n:'Нурлан нарисовал указатель сам.'}]},
+{id:'l_ufo',who:'Аноним',at:'Ак-Ордо',k:'silly',t:'Над Ак-Ордо каждую ночь летают странные огни. Прошу мэрию разобраться, это НЛО.',o:[
+ {t:'Передать в МЧС для проверки',c:0,fx:{},n:'Это были дроны свадебного фотографа.'},
+ {t:'Не отвечать на анонимки',c:0,fx:{},n:'Огни продолжают летать.'}]},
+{id:'l_horse',who:'Мырзабек ата, 74 года',at:'Арча-Бешик',k:'silly',t:'Раньше в город можно было въехать на коне. Верните разрешение ездить на лошади по улицам!',o:[
+ {t:'Сделать конный маршрут в парке',c:15,fx:{tru:1,grn:1},n:'Аксакалы катают внуков по парку.'},
+ {t:'Объяснить, что машины опасны для лошадей',c:0,fx:{},n:'Мырзабек ата не согласен, но понял.'}]},
+// мелкие, но настоящие
+{id:'l_lamp',who:'Жанара, 34 года',at:'Тунгуч',k:'small',t:'Возле нашего дома не горит фонарь уже полгода. Вечером дети идут из школы в темноте.',o:[
+ {t:'Отправить бригаду',c:5,fx:{ord:1,tru:1},n:'Фонарь горит на следующий день. Жанара написала «спасибо» в соцсетях.'},
+ {t:'Переслать в районную администрацию',c:0,fx:{tru:-1},n:'Ответ пришёл через месяц: «В плане на следующий год».'}]},
+{id:'l_pothole',who:'Азамат, таксист',at:'ул. Ахунбаева',k:'small',t:'Огромная яма на Ахунбаева. Я уже два колеса там пробил. Сфотографировал, прикладываю.',o:[
+ {t:'Заделать яму',c:10,fx:{trn:1,tru:1},n:'Яму заделали. Азамат благодарит.'},
+ {t:'Поставить в очередь ремонта',c:0,fx:{},n:'Яма стала больше.'}]},
+{id:'l_burn',who:'Наталья, 41 год',at:'Кызыл-Аскер',k:'small',t:'Сосед каждый вечер жжёт во дворе мусор и листья. Дым идёт прямо в окна, ребёнок кашляет.',o:[
+ {t:'Направить инспектора, оштрафовать',c:0,fx:{air:1,ord:1},n:'Сосед получил штраф и перестал жечь.'},
+ {t:'Посоветовать поговорить с соседом',c:0,fx:{tru:-1},n:'Разговор не помог.'}]},
+{id:'l_bench',who:'Совет пенсионеров',at:'Юг-2',k:'small',t:'В нашем сквере нет ни одной скамейки. Пожилым людям негде присесть.',o:[
+ {t:'Поставить 20 скамеек',c:15,fx:{tru:2},n:'Скамейки поставили. Сквер ожил.'},
+ {t:'Ответить, что скамейки будут в следующем году',c:0,fx:{},n:'Пенсионеры принесли табуретки из дома.'}]},
+{id:'l_bus_late',who:'Айгерим, студентка',at:'Ала-Тоо',k:'small',t:'Автобус №38 по утрам ходит раз в 30 минут. Я каждый день опаздываю на пары.',o:[
+ {t:'Добавить два автобуса на маршрут утром',c:20,fx:{trn:1,tru:1},n:'Интервал сократился до 15 минут.'},
+ {t:'Порекомендовать выходить раньше',c:0,fx:{tru:-2},n:'Ответ разлетелся по студенческим чатам.'}]},
+{id:'l_playground',who:'Мамы двора на Боконбаева',at:'Старый центр',k:'small',t:'Детская площадка во дворе сломана: ржавые качели, торчат гвозди. Ребёнок порезался.',o:[
+ {t:'Отремонтировать площадку',c:20,fx:{tru:2},n:'Новые качели и мягкое покрытие.'},
+ {t:'Убрать опасные конструкции',c:5,fx:{ord:1},n:'Опасного больше нет. Площадки тоже.'}]},
+{id:'l_trash_bin',who:'Эльмира, 38 лет',at:'Восток-5',k:'small',t:'Контейнерную площадку поставили прямо под нашими окнами. Летом запах, бегают крысы.',o:[
+ {t:'Перенести площадку',c:10,fx:{ord:1,tru:1},n:'Площадку перенесли дальше от домов.'},
+ {t:'Чаще вывозить мусор',c:15,fx:{ord:1},n:'Запаха меньше.'}]},
+{id:'l_crossing',who:'Родители школы №69',at:'Джал',k:'small',t:'Возле школы нет пешеходного перехода. Дети перебегают дорогу между машинами.',o:[
+ {t:'Сделать переход и «лежачих полицейских»',c:15,fx:{ord:2,tru:2},n:'Переход готов к 1 сентября.'},
+ {t:'Попросить ГУОБДД поставить патруль',c:0,fx:{ord:1},n:'Патруль стоял неделю.'}]},
+{id:'l_tree',who:'Олег, 55 лет',at:'ул. Киевская',k:'small',t:'Старый карагач у дома наклонился над крышей. В ветер страшно, может упасть на дом.',o:[
+ {t:'Прислать арбористов',c:10,fx:{ord:1,tru:1},n:'Дерево укрепили и обрезали, а не спилили.'},
+ {t:'Спилить дерево',c:5,fx:{grn:-1},n:'Безопасно, но тени больше нет.'}]},
+{id:'l_noise_bar',who:'Жильцы дома №12',at:'Старый центр',k:'small',t:'Караоке на первом этаже поёт до 4 утра. Мы не спим уже месяц.',o:[
+ {t:'Проверка и штраф заведению',c:0,fx:{ord:2,tru:1},n:'Караоке закрывается в 23:00.'},
+ {t:'Рекомендовать звонить в милицию',c:0,fx:{tru:-1},n:'Милиция приезжает, когда уже тихо.'}]},
+{id:'l_stop_roof',who:'Айбек, 29 лет',at:'Ак-Ордо',k:'small',t:'На нашей остановке нет навеса. Зимой стоим под снегом, летом на солнце по 30 минут.',o:[
+ {t:'Поставить остановочный павильон',c:15,fx:{trn:1,tru:1},n:'Новый павильон с навесом и лавкой.'},
+ {t:'Отказать: нет в плане',c:0,fx:{},n:'Айбек принёс зонт.'}]},
+{id:'l_ramp',who:'Каныкей, мама ребёнка на коляске',at:'12 мкр',k:'small',t:'В поликлинику невозможно попасть с инвалидной коляской: нет пандуса, высокие ступени.',o:[
+ {t:'Сделать пандусы во всех поликлиниках района',c:25,fx:{tru:3},n:'Пандусы готовы. Об этом написали СМИ.'},
+ {t:'Сделать пандус только здесь',c:5,fx:{tru:1},n:'Один пандус лучше, чем ни одного.'}]},
+{id:'l_graffiti',who:'Сергей, 37 лет',at:'Учкун',k:'small',t:'Все стены в подъездах исписаны рекламой наркотиков: «закладки», телефоны, телеграм-каналы.',o:[
+ {t:'Закрасить и передать номера в милицию',c:10,fx:{ord:2,tru:1},n:'Закрасили. Нескольких закладчиков задержали.'},
+ {t:'Объявить субботник',c:0,fx:{ord:1},n:'Жильцы закрасили сами.'}]},
+{id:'l_market_parking',who:'Торговцы ТЦ «Дордой Плаза»',at:'Центр',k:'small',t:'Эвакуаторы забирают машины наших клиентов прямо от входа. Торговля упала вдвое.',o:[
+ {t:'Сделать платную парковку рядом',c:20,fx:{trn:1,ord:1},n:'Клиенты паркуются законно.'},
+ {t:'Отказать: правила для всех',c:0,fx:{ord:1},n:'Торговцы недовольны, но правила есть правила.'}]},
+// серьёзные
+{id:'l_water_none',who:'Жители ж/м Келечек',at:'Келечек',k:'serious',t:'У нас 10 лет нет водопровода. Возим воду канистрами. 300 подписей прилагаем.',o:[
+ {t:'Протянуть временный водопровод',c:80,fx:{utl:3,tru:4},n:'Колонки на каждой улице. Люди плакали.'},
+ {t:'Пустить водовоз по графику',c:20,fx:{utl:1,tru:1},n:'Лучше, чем ничего.'},
+ {t:'Включить в программу «на перспективу»',c:0,fx:{tru:-2},n:'Жители Келечека пишут в Жогорку Кенеш.'}]},
+{id:'l_gektar',who:'Инициативная группа «гектарщиков»',at:'Новостройки',k:'serious',t:'Мы живём на участках, выданных 15 лет назад, но документов до сих пор нет. Нас не считают жителями города.',o:[
+ {t:'Узаконить участки и выдать документы',c:40,fx:{ord:2,tru:4},n:'Тысячи семей получили документы.'},
+ {t:'Создать комиссию',c:10,fx:{tru:1},n:'Комиссия работает. Медленно.'},
+ {t:'Ответить, что это вопрос правительства',c:0,fx:{tru:-3},n:'Группа вышла с плакатами.'}]},
+{id:'l_heat_cold',who:'Жильцы дома №7',at:'Восток-5',k:'serious',t:'В квартирах +12, а платим за отопление полностью. Пожилые сидят в пальто. Прикладываем фото термометров.',o:[
+ {t:'Отправить теплосети, сделать перерасчёт',c:30,fx:{utl:2,tru:3},n:'Батареи горячие, деньги вернули.'},
+ {t:'Раздать обогреватели пенсионерам',c:15,fx:{tru:1,utl:-1},n:'Тепло, но сеть выбивает.'},
+ {t:'Ответить, что норма соблюдается',c:0,fx:{tru:-3},n:'Фото термометров попали в новости.'}]},
+{id:'l_school_far',who:'Родители ж/м Ак-Ордо',at:'Ак-Ордо',k:'serious',t:'Ближайшая школа в 4 км. Дети ходят вдоль трассы, без тротуара и света.',o:[
+ {t:'Пустить школьный автобус',c:30,fx:{trn:1,tru:3},n:'Жёлтый автобус возит детей утром и вечером.'},
+ {t:'Сделать тротуар с освещением',c:45,fx:{ord:2,tru:2},n:'Безопасная дорога в школу.'},
+ {t:'Обещать школу в будущем',c:0,fx:{tru:-2},n:'Родители не верят обещаниям.'}]},
+{id:'l_building_neigh',who:'Розалия, 71 год',at:'Аламедин-1',k:'serious',t:'Сосед строит трёхэтажный дом в метре от моего. Трещины по стенам, солнце закрыл. Куда я только ни писала.',o:[
+ {t:'Проверка Госстройнадзора, остановить стройку',c:0,fx:{ord:3,tru:2},n:'Стройку остановили, разрешения не было.'},
+ {t:'Направить юриста к пенсионерке',c:5,fx:{tru:1},n:'Дело в суде.'},
+ {t:'Это частный спор соседей',c:0,fx:{tru:-2},n:'Трещины растут.'}]},
+{id:'l_bribe_kinder',who:'Аноним, мама',at:'Тунгуч',k:'serious',t:'Заведующая садиком требует «спонсорскую помощь» 20 тысяч сомов за место. Без этого — очередь на 3 года.',o:[
+ {t:'Проверить и уволить, если подтвердится',c:0,fx:{ord:3,tru:3},n:'Подтвердилось. Заведующую уволили, родителям вернули деньги.'},
+ {t:'Сделать электронную очередь в садики',c:40,fx:{ord:3,tru:2},n:'Теперь очередь видна онлайн.'},
+ {t:'Не реагировать на анонимки',c:0,fx:{tru:-2},n:'Схема работает дальше.'}]},
+{id:'l_market_racket',who:'Предприниматели Ошского базара',at:'Ошский базар',k:'serious',t:'Каждую неделю приходят люди и собирают «за охрану». Кто не платит — громят точку.',o:[
+ {t:'Передать в ГКНБ и милицию, поставить камеры',c:20,fx:{ord:4,tru:2},n:'Группу задержали. Торговцы спокойнее.'},
+ {t:'Поговорить с администрацией рынка',c:0,fx:{ord:1},n:'Рэкет стал вежливее.'}]},
+{id:'l_ambulance',who:'Чынара, врач скорой',at:'Город',k:'serious',t:'Скорая не может проехать в жилмассивы: нет дорог и номеров домов. Мы теряем время, а люди — жизни.',o:[
+ {t:'Пронумеровать дома и сделать карты',c:25,fx:{ord:3,tru:3},n:'Скорая теперь находит адрес с первого раза.'},
+ {t:'Купить внедорожники для скорой',c:60,fx:{tru:3},n:'Скорая проезжает по грязи.'},
+ {t:'Передать в Минздрав',c:0,fx:{tru:-2},n:'Минздрав переслал обратно.'}]},
+{id:'l_smog_kids',who:'Петиция, 12 000 подписей',at:'Весь город',k:'serious',t:'Наши дети болеют из-за смога. Требуем закрыть школы в дни AQI выше 200 и поставить очистители в классах.',o:[
+ {t:'Очистители воздуха во все школы',c:70,fx:{tru:4},n:'Дети дышат чистым воздухом хотя бы в классе.'},
+ {t:'Дистанционка в дни смога',c:0,fx:{tru:2,trn:1},n:'Родители разделились во мнениях.'},
+ {t:'Ответить, что школы — это Минобразования',c:0,fx:{tru:-3},n:'Петиция набрала ещё 20 тысяч подписей.'}]},
+{id:'l_flooding_cellar',who:'Жильцы дома на Советской',at:'Старый центр',k:'serious',t:'Подвал затоплен канализацией уже месяц. Запах в подъезде, комары круглый год.',o:[
+ {t:'Аварийно откачать и заменить трубы',c:35,fx:{utl:2,tru:2},n:'Подвал сухой.'},
+ {t:'Только откачать',c:10,fx:{utl:1},n:'Через месяц опять затопило.'}]},
+{id:'l_women_safety',who:'Студентки КНУ',at:'Центр',k:'serious',t:'В парке у общежития нет освещения и камер. Девушки боятся ходить вечером, были нападения.',o:[
+ {t:'Свет, камеры и кнопки SOS',c:35,fx:{ord:3,tru:3},n:'В парке светло. Нападений не было.'},
+ {t:'Попросить милицию патрулировать',c:0,fx:{ord:1},n:'Патруль приходит иногда.'}]},
+{id:'l_disabled',who:'Общество людей с инвалидностью',at:'Город',k:'serious',t:'Ни один автобус в городе не приспособлен для колясок. Мы не можем доехать до работы и больницы.',o:[
+ {t:'Низкопольные автобусы на 5 маршрутах',c:60,fx:{trn:1,tru:4},n:'Первые маршруты доступны для всех.'},
+ {t:'Социальное такси по заявке',c:25,fx:{tru:2},n:'Такси нужно заказывать за сутки, но оно есть.'}]},
+{id:'l_teachers',who:'Учителя школы №4',at:'Кок-Жар',k:'serious',t:'В классе 48 детей, крыша протекает, в туалетах нет воды. Мы на грани увольнения.',o:[
+ {t:'Отремонтировать школу',c:50,fx:{utl:1,tru:3},n:'Крыша, вода, новые парты.'},
+ {t:'Только крышу',c:20,fx:{tru:1},n:'Сухо, но тесно.'},
+ {t:'Отправить в Минобразования',c:0,fx:{tru:-2},n:'Двое учителей уволились.'}]},
+// срочные
+{id:'l_gas_smell',who:'Диспетчер 185',at:'Джал',k:'urgent',t:'Жители 9-этажки сообщают сильный запах газа в подъезде. Звонят уже 40 минут!',o:[
+ {t:'Немедленно эвакуировать дом и вызвать газовую службу',c:10,fx:{tru:3,ord:1},n:'Утечку нашли и устранили. Никто не пострадал.'},
+ {t:'Отправить газовщиков без эвакуации',c:5,fx:{},n:'Обошлось, но жильцы испугались.'}]},
+{id:'l_child_lost',who:'Мама, Айпери',at:'Дубовый парк',k:'urgent',t:'Пропал ребёнок 6 лет в Дубовом парке! Помогите, пожалуйста, нужны камеры и люди!',o:[
+ {t:'Поднять камеры «Безопасного города» и муниципальную полицию',c:5,fx:{tru:3,ord:1},n:'Мальчика нашли через 40 минут у фонтана.'},
+ {t:'Переслать в милицию',c:0,fx:{},n:'Ребёнка нашли волонтёры через три часа.'}]},
+{id:'l_tree_fallen',who:'Водитель автобуса №7',at:'пр. Чуй',k:'urgent',t:'Огромное дерево упало на дорогу после ветра. Перекрыты все полосы, автобусы стоят.',o:[
+ {t:'Срочно прислать технику',c:10,fx:{trn:2,tru:1},n:'Через час дорогу расчистили.'},
+ {t:'Ждать, пока доберётся районная служба',c:0,fx:{trn:-2},n:'Пробка на полгорода.'}]},
+{id:'l_pipe_burst',who:'Жильцы мкр Асанбай',at:'Асанбай',k:'urgent',t:'Прорыв трубы с кипятком, улицу заливает горячей водой, пар как в бане. Под окнами школа!',o:[
+ {t:'Аварийная бригада и оцепление',c:20,fx:{utl:1,tru:2},n:'Трубу перекрыли, детей вывели безопасно.'},
+ {t:'Сообщить теплосетям и ждать',c:0,fx:{tru:-2,utl:-1},n:'Двое прохожих получили ожоги.'}]},
+];
+
+// --- внезапные удары: правительство и коррупция
+const SHOCK=[
+{id:'govstop',shock:1,need:'run',t:'Кабмин заморозил проект «{p}»',d:'Постановлением правительства проект отправили «на дополнительную экспертизу». Говорят, у кого-то наверху свои интересы на этой земле.',o:[
+ {t:'Подчиниться: закрыть проект и вернуть половину денег',c:0,fx:{tru:-4},act:'cancel50',n:'Проект закрыт. Половину вложенного вернули в казну.'},
+ {t:'Ехать в Белый дом договариваться',c:80,fx:{},act:'gamble',n:''},
+ {t:'Публично выступить против Кабмина',c:0,fx:{tru:5,ord:-2},n:'Жители на вашей стороне, проект продолжается. Но наверху вам этого не простят.',later:{id:'audit',in:1,p:.85}}]},
+{id:'govtake',shock:1,need:'run',t:'Правительство забирает проект «{p}» себе',d:'Проект передают республиканскому министерству «для ускорения». Деньги города уже потрачены, а ленточку перережет министр.',o:[
+ {t:'Согласиться и выбить компенсацию',c:0,fx:{tru:-3},act:'cancel30',n:'Компенсировали треть затрат. Проект больше не ваш.'},
+ {t:'Добиться совместного управления',c:120,fx:{tru:1},act:'delay2',n:'Проект остался за городом, но согласования добавили четыре месяца.'},
+ {t:'Оспорить в суде',c:40,fx:{ord:2},act:'gamble',n:''}]},
+{id:'transfer',shock:1,t:'Минфин урезал трансферты Бишкеку',d:'Деньги из республиканского бюджета перенаправили в регионы. Городу нужно срочно закрыть дыру в 150 млн.',o:[
+ {t:'Урезать ремонт дорог',c:60,fx:{trn:-6},n:'Ямы этой весной останутся ямами.'},
+ {t:'Поднять сборы за парковку и вывоз мусора',c:0,fx:{tru:-7,ord:1},n:'Дыру закрыли за счёт горожан. Они это заметили.'},
+ {t:'Заморозить зарплаты в мэрии',c:30,fx:{tru:-1,ord:-4},n:'Чиновники недовольны. Кто-то начнёт искать «доход» на стороне.',later:{id:'inspector',in:1,p:.6}}]},
+{id:'decree',shock:1,t:'Указ: в Бишкеке пройдёт международный саммит',d:'Правительство требует за три месяца отремонтировать центр и перекрыть улицы. Деньги — из бюджета города.',o:[
+ {t:'Выполнить всё в срок',c:220,fx:{trn:3,tru:2,grn:2},n:'Центр сияет. Окраины спрашивают, почему не у них.'},
+ {t:'Сделать минимум: фасады и клумбы',c:90,fx:{tru:-3},n:'Кабмин недоволен, горожане тоже: красили только то, что видно из кортежа.'},
+ {t:'Отказаться, сославшись на бюджет',c:0,fx:{tru:2},n:'Саммит прошёл, но о вас в Белом доме теперь говорят плохо.',later:{id:'audit',in:2,p:.7}}]},
+{id:'bribe',shock:1,t:'Ваш заместитель задержан на взятке',d:'ГКНБ задержал вице-мэра по строительству с $50 000 в кабинете. Видео задержания уже во всех пабликах.',o:[
+ {t:'Сразу уволить и извиниться перед горожанами',c:0,fx:{tru:-4,ord:3},n:'Неприятно, но честно. Люди оценили, что вы не прятались.'},
+ {t:'Защищать: «это провокация»',c:0,fx:{tru:-8},n:'Через неделю всплыла переписка. Дело только начинается.',later:{id:'bribe2',in:1,p:.85}},
+ {t:'Проверка во всех отделах мэрии',c:90,fx:{tru:1,ord:6,trn:-2},n:'Нашли ещё троих. Мэрия чище, но работа на месяц встала.'}]},
+{id:'kickback',shock:1,need:'run',t:'Откаты на проекте «{p}»',d:'Глава управления капстроительства брал 15% с каждого платежа подрядчику. Смета раздута, работы встали.',o:[
+ {t:'Новый тендер и честный подрядчик',c:0,fx:{ord:4,tru:1},act:'delay2',n:'Схему разрушили, но проект сдвинулся на четыре месяца.'},
+ {t:'Доплатить и достроить с тем же подрядчиком',c:180,fx:{ord:-6,tru:-3},n:'Стройка идёт. Схема тоже.'},
+ {t:'Закрыть проект',c:0,fx:{tru:-5},act:'cancel0',n:'Деньги пропали вместе с проектом.'}]},
+{id:'inspector',shock:1,t:'Инспекторы мэрии собирали «дань» с торговцев',d:'Скрытая камера: сотрудники муниципальной инспекции берут деньги с точек у Ошского базара. Видео набрало миллион просмотров.',o:[
+ {t:'Уволить весь отдел и набрать новых',c:60,fx:{ord:5,tru:2},n:'Новые инспекторы пока честные. Пока.'},
+ {t:'Перевести всё на онлайн-оплату без инспекторов',c:120,fx:{ord:7,tru:4},n:'Нет наличных — нет «дани».'},
+ {t:'Объявить выговор и замять',c:0,fx:{tru:-7,ord:-4},n:'Торговцы поняли, что ничего не изменится.'}]},
+{id:'nephew',shock:1,t:'Тендер на 300 млн выиграла фирма племянника депутата',d:'Фирма зарегистрирована месяц назад, опыта ноль. Депутат намекает, что от этого зависит поддержка вашего бюджета в кенеше.',o:[
+ {t:'Отменить тендер',c:0,fx:{ord:4,tru:3},n:'Депутат обиделся. В следующем месяце бюджет пройдёт со скрипом.',act:'tax'},
+ {t:'Оставить как есть',c:0,fx:{ord:-6},n:'Бюджет приняли. Объект, скорее всего, придётся переделывать.',later:{id:'bribe2',in:2,p:.4}},
+ {t:'Сообщить в антикоррупционную службу',c:0,fx:{ord:2,tru:5},n:'Громкое дело. Вы стали героем новостей и врагом половины кенеша.',later:{id:'audit',in:2,p:.6}}]},
+{id:'bribe2',chain:1,shock:1,t:'Следствие вышло на мэрию',d:'Задержанные дали показания. Журналисты спрашивают в лоб: знал ли мэр?',o:[
+ {t:'Отправить в отставку весь строительный блок',c:0,fx:{tru:-3,ord:4,trn:-2},n:'Новую команду придётся собирать с нуля.'},
+ {t:'Молчать и ждать',c:0,fx:{tru:-12},n:'Молчание сочли признанием.'},
+ {t:'Открыть все документы и дать интервью',c:20,fx:{tru:3,ord:2},n:'Рискованно, но сработало: прямых доказательств против вас нет.'}]},
+{id:'audit',chain:1,shock:1,t:'Счётная палата нагрянула в мэрию',d:'После конфликта с правительством проверяющие ищут всё подряд: сметы, закупки, премии.',o:[
+ {t:'Открыть все документы',c:30,fx:{ord:2},n:'Нашли мелочи. Штраф и выговор паре чиновников.'},
+ {t:'Найти покровителя наверху',c:120,fx:{ord:-5},n:'Проверка закончилась «без нарушений». Вы теперь кое-кому должны.'},
+ {t:'Спорить с проверяющими',c:0,fx:{tru:-5},act:'freeze',n:'Проверка затянулась. Счета мэрии заморожены, все стройки встали на месяц.'}]}
+];
+EV.push(...SHOCK);
+const SHAT={govstop:[74.604,42.879,'Дом правительства'],govtake:[74.604,42.879,'Дом правительства'],transfer:[74.604,42.879,'Министерство финансов'],decree:[74.604,42.8765,'пл. Ала-Тоо'],bribe:[74.585,42.880,'Мэрия'],kickback:[74.585,42.880,'Мэрия'],inspector:[74.566,42.874,'Ошский базар'],nephew:[74.6065,42.8785,'Жогорку Кенеш'],bribe2:[74.585,42.880,'Мэрия'],audit:[74.585,42.880,'Мэрия']};
+Object.assign(AT,SHAT);
+
+// ===== Праздники =====
+const HOL=[
+{m:2,id:'h_nooruz',hol:1,chain:1,s:[-1],t:'Нооруз: весь город идёт на Ала-Тоо',d:'Весеннее равноденствие. Жители ждут юрты, сумолок и концерт. Кок-бору на ипподроме уже собрал тысячи зрителей. Сколько вложить в праздник?',o:[
+ {t:'Большой праздник: юрты, концерт, сумолок для всех',c:60,fx:{tru:6,ord:-1},n:'Площадь полна, сумолок закончился к обеду. Соцсети полны фото в национальных костюмах.'},
+ {t:'Скромно: ярмарка и концерт за счёт спонсоров',c:10,fx:{tru:2},n:'Спонсоры поставили юрты со своими логотипами. Праздник получился, хоть и с рекламой.'},
+ {t:'Без гуляний: деньги отдать на ремонт дорог',c:0,fx:{tru:-5,trn:2},n:'Дороги начали ремонтировать, но соцсети назвали вас «Гринчем Нооруза».'}]},
+{m:4,id:'h_may9',hol:1,chain:1,s:[-1],t:'9 Мая: Бессмертный полк на площади Победы',d:'Ожидается до 100 тысяч человек. Нужно перекрыть центр, организовать транспорт и полевую кухню.',o:[
+ {t:'Перекрыть центр, пустить бесплатные автобусы',c:40,fx:{tru:4,trn:-2},n:'Шествие прошло спокойно. Город стоял в пробках, но никто не ругался.'},
+ {t:'Только шествие, без кухни и концерта',c:10,fx:{tru:1},n:'Ветераны всё равно пришли. Праздник получился тихим.'},
+ {t:'Перенести шествие на окраину, чтобы не мешать трафику',c:0,fx:{tru:-6,trn:1},n:'Решение вызвало волну возмущения. Люди всё равно пошли в центр.'}]},
+{m:7,id:'h_indep',hol:1,chain:1,s:[-1],t:'31 августа: День независимости',d:'Главный праздник страны. Правительство ждёт от мэрии салют, иллюминацию и чистый город к приезду гостей.',o:[
+ {t:'Салют, концерт и подсветка проспектов',c:80,fx:{tru:5,ord:1},n:'Салют было видно даже из Сокулука. В Кабмине довольны.'},
+ {t:'Обойтись городским концертом, без салюта',c:20,fx:{tru:1,air:1},n:'Без салюта тише и чище. Часть жителей разочарована.'},
+ {t:'Субботник вместо праздника: весь город на уборку',c:10,fx:{grn:3,ord:2,tru:-3},n:'Город стал чище, но многие обиделись, что праздник превратили в работу.'}]},
+{m:11,id:'h_ny',hol:1,chain:1,s:[-1],t:'Новый год: ёлка на Ала-Тоо',d:'Нужно решить, какой будет главная ёлка города и праздничная ярмарка.',o:[
+ {t:'Огромная ёлка, каток и ярмарка на площади',c:70,fx:{tru:5,ord:-1},n:'Каток на Ала-Тоо стал хитом. Очереди за глинтвейном до ночи.'},
+ {t:'Живые ёлки в каждом районе вместо одной большой',c:40,fx:{tru:3,grn:2},n:'Праздник пришёл в микрорайоны. Жители окраин благодарят.'},
+ {t:'Скромная ёлка, сэкономить бюджет',c:5,fx:{tru:-2},n:'Ёлку прозвали «грустной». Мемы с ней разошлись по всему Казнету.'}]}];
+const HAT={h_nooruz:[74.6035,42.8765,'пл. Ала-Тоо'],h_may9:[74.6125,42.8695,'пл. Победы'],h_indep:[74.6035,42.8765,'пл. Ала-Тоо'],h_ny:[74.6035,42.8765,'пл. Ала-Тоо']};
+EV.push(...HOL);Object.assign(AT,HAT);
+
+const PRMAP=Object.fromEntries(PR.map(p=>[p.id,p]));
+const EVMAP=Object.fromEntries(EV.map(e=>[e.id,e]));
+const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+const $=id=>document.getElementById(id);
+function ev(id){const b=EVMAP[id],pid=S.tg&&S.tg[id];if(!pid||!PRMAP[pid])return b;const nm=PRMAP[pid].n;return Object.assign({},b,{t:b.t.replace('{p}',nm),d:b.d.replace('{p}',nm)})}
+function atOf(id){const pid=S.tg&&S.tg[id];if(pid&&PAT[pid]&&EVMAP[id].need)return [PAT[pid][0],PAT[pid][1]+.0025,'Проект: '+(PRMAP[pid]?PRMAP[pid].n:SHORT[pid])];return AT[id]||[74.6,42.87]}
+
+let S;
+const MONTH=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTH_G=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const seasonOf=t=>[0,0,1,1,1,2,2,2,3,3,3,0][((t%12)+12)%12];
+const yearOf=t=>2027+Math.floor(t/12);
+function fresh(){return{v:5,phase:'intro',turn:0,money:300,st:{air:35,trn:30,utl:45,ord:40,grn:45,tru:50},prev:null,proj:{},tg:{},tax:0,cr:null,crDone:{},opened:[],inbox:[],lseen:{},ev:[],ei:0,res:null,seen:{},queue:[],log:[],end:null,sum:null,showSum:false,news:[],team:{build:'p1',house:'p4',money:'p9'},teamT:{},ach:{},k:{},dm:{},scand:{}}}
+const done=id=>S.proj[id]===0;
+function log(t){S.log.unshift({w:MONTH[S.turn%12]+' '+yearOf(S.turn),t});S.log=S.log.slice(0,8)}
+const LETMAP=Object.fromEntries(LET.map(l=>[l.id,l]));
+const CRMAP=Object.fromEntries(CRISES.map(c=>[c.id,c]));
+CRISES.forEach(c=>c.st.forEach((x,i)=>{const id=`cr_${c.id}_${i}`;const e=Object.assign({},x,{id,chain:1,crisis:c.id,stage:i,s:[-1]});EV.push(e);EVMAP[id]=e;AT[id]=[c.at[0],c.at[1],c.at[2]]}));
+function crRelief(id){let r=0;for(const p of PR)if(done(p.id)&&p.cr&&p.cr[id])r+=p.cr[id];return r}
+
+function startMonth(){
+  const st=S.st,t=S.turn,m=t%12,s=seasonOf(t),sum=[],notes=[];S.prev={...st};S.opened=[];
+  const add=(k,v,why)=>{if(!v)return;st[k]+=v;sum.push([why,k,v])};
+  if(s===0){add('air',-5+(done('gas')?3:0)+(done('boil')?1:0)+(done('ebus')?1:0),'Зима: частный сектор топит углём');add('utl',-2+(done('heat')?2:0)+(done('solar')?1:0),'Мороз: нагрузка на теплосети')}
+  if(s===1){add('air',3,'Весна: смог рассеивается');if(m===3)add('grn',2,'Весна: всё зеленеет')}
+  if(s===2){add('air',4,'Лето: воздух чище');add('utl',-2+(done('water')?1:0)+(done('pumps')?1:0),'Жара: не хватает воды');add('grn',-2+(done('aryk')?2:0),'Жара: деревья сохнут без полива')}
+  if(s===3){add('air',-2,'Осень: начался отопительный сезон');if(m===8)add('trn',-5+(done('bus')?2:0)+(done('tram')?2:0)+(done('brt')?1:0),'1 сентября: школьные пробки')}
+  add('trn',-1,'Машин в городе всё больше');if(t%2===1)add('utl',-1,'Сети стареют');if(t%3===2)add('grn',-1,'Город застраивается');
+  add('ord',-1,'Давление застройщиков');
+  // большие проекты
+  const fr=S.frozen;S.frozen=0;
+  for(const id in S.proj){if(S.proj[id]>0&&!fr){S.proj[id]--;if(S.proj[id]===0){const p=PRMAP[id];for(const k in p.fx)add(k,p.fx[k],'Открыт: '+p.n);S.opened.push(id);log('Открыт проект: '+p.n)}}}
+  teamMonth(add,notes);for(const d in (S.dm||{}))S.dm[d]=Math.trunc(S.dm[d]*.8);
+  if(fr){add('ord',-2,'Счета мэрии были заморожены, стройки стояли');notes.push('🧊 Счета были заморожены: стройки стояли месяц')}
+  if(m%3===0)for(const id in S.proj)if(done(id)&&PRMAP[id].m&&!S.opened.includes(id))for(const [k,v] of Object.entries(PRMAP[id].m))add(k,v,PRMAP[id].n+' работает');
+  const avg=(st.air+st.trn+st.utl+st.ord+st.grn)/5;
+  add('tru',Math.round((avg-45)/25),avg>=45?'Жители видят, что городу лучше':'Жители недовольны состоянием города');
+  if(S.money<0)add('tru',-1,'Город в долгах');
+  // кризис
+  if(S.cr){const c=CRMAP[S.cr.id];
+    if(S.cr.left<=0){if(S.cr.sev>=35){for(const k in c.lose)add(k,c.lose[k],c.n+': провал');notes.push(`💥 ${c.n} провален: угроза осталась ${S.cr.sev}%`);log(c.n+' провален')}
+      else{for(const k in c.win)add(k,Math.round(c.win[k]/2),c.n+': частично решён');notes.push(`✅ ${c.n} в основном позади`)}
+      S.crDone[c.id]=t;S.cr=null}
+    else{S.cr.sev=Math.max(0,Math.min(100,S.cr.sev+c.grow+crRelief(c.id)+teamCr()));
+      if(S.cr.sev>=100){for(const k in c.lose)add(k,Math.round(c.lose[k]*1.5),c.n+': катастрофа');notes.push(`💥 ${c.n} вышел из-под контроля!`);S.crDone[c.id]=t;S.cr=null}}}
+  const lastCr=Math.max(-99,...Object.values(S.crDone));if(!S.cr&&t>=1&&t-lastCr>=3){const c=CRISES.filter(c=>c.season.includes(s)&&c.when()&&(S.crDone[c.id]==null||t-S.crDone[c.id]>=8));
+    if(c.length&&Math.random()<.65){const x=c[Math.floor(Math.random()*c.length)];S.cr={id:x.id,sev:Math.max(10,x.start+crRelief(x.id)*2),left:x.st.length,stage:0,t0:t};notes.push(`🔥 Начался кризис: ${x.n}. ${x.why}`);log('Начался кризис: '+x.n)}}
+  // обращения жителей
+  if(!S.inbox)S.inbox=[];if(!S.lseen)S.lseen={};
+  let ign=0;S.inbox=S.inbox.filter(l=>{const L=LETMAP[l.id],age=t-l.t0;const lim=L.k==='urgent'?1:3;if(age>=lim){if(L.k==='serious')ign+=2;if(L.k==='urgent')ign+=3;if(L.k==='small')ign+=1;return false}return true});
+  if(ign)add('tru',-ign,'Жители не дождались ответа на обращения');
+  {const pool=LET.filter(L=>!S.inbox.some(x=>x.id===L.id)&&(S.lseen[L.id]==null||t-S.lseen[L.id]>=24));const n=2+(Math.random()<.4?1:0);
+   for(let i=0;i<n&&pool.length;i++){const w=pool.map(L=>L.k==='urgent'?.5:1),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot,j=0;while(r>w[j]){r-=w[j];j++}
+     const L=pool.splice(j,1)[0];S.inbox.unshift({id:L.id,t0:t});S.lseen[L.id]=t}
+   while(S.inbox.length>8)S.inbox.pop()}
+  for(const k of KEYS)st[k]=clamp(st[k]);
+  const inc=Math.round(130+st.tru*.8-(S.tax||0)+teamInc());S.tax=0;S.money+=inc;
+  const notable=S.opened.length||notes.length||m%3===0;
+  S.sum={inc,lines:sum,notes,opened:S.opened.slice()};S.showSum=t>0&&!!notable;
+  if(st.tru<=8)return finish('lose','Жители вышли на площадь Ала-Тоо. Под давлением протестов вы подали в отставку.');
+  if(S.money<-400)return finish('lose','Долги города превысили все пределы. Кабмин отправил вас в отставку.');
+  S.ev=pickEvents();S.ei=0;S.res=null;
+}
+function pickEvents(){
+  const t=S.turn,s=seasonOf(t),out=[];
+  if(S.cr){const c=CRMAP[S.cr.id];if(S.cr.stage<c.st.length){out.push(`cr_${c.id}_${S.cr.stage}`);S.cr.stage++;S.cr.left--}}
+  {const H=HOL.find(h=>h.m===t%12);if(H)out.push(H.id)}
+  S.queue=S.queue.filter(q=>{if(q.at<=t&&out.length<2){out.push(q.id);return false}return true});
+  const base=out.length,want=base+1+(base===0&&Math.random()<.45?1:0);
+  const pool=EV.filter(e=>!e.chain&&!e.shock&&(!e.cond||e.cond())&&!out.includes(e.id)&&(S.seen[e.id]==null||t-S.seen[e.id]>=16)&&(e.s.includes(s)||e.s.includes(-1)));
+  while(out.length<want&&pool.length){
+    const w=pool.map(e=>e.s.includes(s)?3:1),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot,i=0;
+    while(r>w[i]){r-=w[i];i++}
+    out.push(pool[i].id);pool.splice(i,1);
+  }
+  if(!S.tg)S.tg={};
+  const running=Object.keys(S.proj).filter(id=>S.proj[id]>0);
+  if(t>=2&&Math.random()<(running.length?.3:.2)){
+    const c=SHOCK.filter(e=>!e.chain&&!out.includes(e.id)&&(S.seen[e.id]==null||t-S.seen[e.id]>=10)&&(!e.need||running.length));
+    if(c.length){const w=c.map(e=>(e.need?2.5:1)*(done('egov')&&/bribe|inspector|kickback/.test(e.id)?.4:1)*(/bribe|inspector|kickback|nephew|audit/.test(e.id)?corrK():1)),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot,i=0;while(r>w[i]){r-=w[i];i++}
+      const e=c[i];if(e.need)S.tg[e.id]=running[Math.floor(Math.random()*running.length)];out.splice(Math.min(1,out.length),0,e.id)}}
+  out.forEach(id=>S.seen[id]=t);
+  return out;
+}
+const scl=v=>v>0?Math.max(1,Math.round(v*.7)):Math.min(-1,Math.round(v*.7));
+const lscl=v=>v>0?Math.round(v*.45):Math.min(-1,Math.round(v*.6));
+function answer(id,i){const k=S.inbox.findIndex(x=>x.id===id);if(k<0)return;const L=LETMAP[id],o=L.o[i],st=S.st,before={...st},m0=S.money;
+  S.money-=o.c;for(const x in o.fx)st[x]=clamp(st[x]+lscl(o.fx[x]));S.inbox.splice(k,1);
+  const dl=[];if(S.money!==m0)dl.push(['money',S.money-m0]);for(const x of KEYS){const d=st[x]-before[x];if(d)dl.push([x,d])}
+  S.lastAns={id,n:o.n,dl};S.k.ans=(S.k.ans||0)+1;sfx('tap');{const D=DIST.find(d=>L.at&&L.at.includes(d.n));if(D){const net=dl.reduce((a,[k,v])=>a+(k==='money'?0:v),0);S.dm[D.id]=Math.max(-20,Math.min(20,(S.dm[D.id]||0)+Math.sign(net)*3))}}log('Обращение: '+L.who+' — '+o.t.toLowerCase());render();floats(dl)}
+function choose(i,timeout){
+  const e=ev(S.ev[S.ei]),o=e.o[i],st=S.st,before={...st},m0=S.money;
+  S.money-=o.c;let n=o.n;const extra=[];
+  for(const k in o.fx)st[k]=clamp(st[k]+scl(o.fx[k]));
+  const pid=S.tg&&S.tg[e.id],P=pid&&PRMAP[pid];
+  const cancel=pct=>{if(!P||S.proj[pid]==null)return;S.money+=Math.round(P.c*pct/100);delete S.proj[pid];log('Проект закрыт: '+P.n)};
+  if(o.act==='cancel50')cancel(50);else if(o.act==='cancel30')cancel(30);else if(o.act==='cancel0')cancel(0);
+  else if(o.act==='delay2'&&P&&S.proj[pid]>0)S.proj[pid]+=4;
+  else if(o.act==='gamble'){if(Math.random()<.45)n='Договорились. Проект продолжается, но вы потратили много сил и связей.';else{cancel(0);st.tru=clamp(st.tru-3);n='Не вышло. Проект закрыт, вложенные деньги потеряны.'}}
+  else if(o.act==='tax'){S.tax=60}
+  else if(o.act==='freeze'){S.frozen=1}
+  if(o.later){const L=o.later;const ok=L.need?!done(L.need.slice(1)):true;if(ok&&Math.random()<L.p)S.queue.push({id:L.id,at:S.turn+L.in*2})}
+  let crisisEnd=null;
+  if(e.crisis&&S.cr&&S.cr.id===e.crisis){const c=CRMAP[e.crisis];S.cr.sev=Math.max(0,Math.min(100,S.cr.sev+(o.sev||0)));
+    if(S.cr.sev<=0){for(const k in c.win)st[k]=clamp(st[k]+c.win[k]);crisisEnd=c;S.crDone[c.id]=S.turn;S.cr=null;log(c.n+' преодолён')}}
+  if(timeout)n='⏰ Вы не успели решить, и всё пошло по худшему сценарию. '+n;
+  const dl=[];if(S.money!==m0)dl.push(['money',S.money-m0]);for(const k of KEYS){const d=st[k]-before[k];if(d)dl.push([k,d])}
+  const net=dl.reduce((a,[k,v])=>a+(k==='money'?0:v),0),A=atOf(e.id),D=A[2]!=='Весь город'&&nearD(A);if(D)S.dm[D.id]=Math.max(-20,Math.min(20,(S.dm[D.id]||0)+Math.sign(net)*Math.min(8,Math.abs(net)+2)));
+  if(e.shock)S.k.shock=(S.k.shock||0)+1;if(crisisEnd)S.k.crWin=(S.k.crWin||0)+1;
+  const rx=react(e,dl,o);if(e.hol&&net>0)confetti();sfx(crisisEnd?'ach':'tap');
+  S.res={t:e.t,c:o.t,n,dl,rx,later:!!o.later,crisisEnd:crisisEnd&&crisisEnd.n,shock:!!e.shock,dist:D&&D.n};
+  log(e.t+' — '+o.t.toLowerCase());
+  render();floats(dl);
+}
+function next(){S.res=null;S.ei++;render()}
+function endQuarter(){S.turn++;if(S.turn>=TURNS)return finish('term');startMonth();render()}
+const startQuarter=startMonth;
+function finish(kind,why){
+  S.phase='end';const st=S.st,avg=(st.air+st.trn+st.utl+st.ord+st.grn)/5,score=Math.round(st.tru*.5+avg*.5);
+  const title=kind==='lose'?'Отставка':score>=80?'Легенда Бишкека':score>=65?'Крепкий хозяйственник':score>=50?'Мэр, которого забудут':'Город выдохнул, когда вы ушли';
+  S.end={kind,why:why||'Ваш четырёхлетний срок подошёл к концу.',title,score};S.showSum=false;
+  render();
+}
+function loadLS(){try{const v=JSON.parse(localStorage.getItem('mayor-map-v5'));return v&&v.phase&&v.v===5?v:null}catch(e){return null}}
+function save(){try{localStorage.setItem('mayor-map-v5',JSON.stringify(S))}catch(e){}}
+
+
+// ---------- карта ----------
+const CLAY={bg:'#efe4d5',park:'#e2dcc4',water:'#cfd8dc',road:'#fbf5ec',edge:'#e2d3bf',b0:'#fffaf2',b1:'#f6ecdf',b2:'#e9dccb',label:'#8a7b69'};
+function clayStyle(){
+  const s=window.makeStyle('day');
+  s.light={anchor:'viewport',color:'#ffffff',intensity:.38,position:[1.2,200,30]};
+  s.sky={'sky-color':'#cfe3f5','horizon-color':'#eef3f8','fog-color':'#eeeff3','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.8};
+  const pal=['#ffffff','#fbfbfc','#f6f6f8','#f2f2f5','#fdfdfd','#f8f8fa'];
+  for(const l of s.layers){const p=l.paint||{};const id=l.id;
+    if(id==='bg')p['background-color']='#ececef';
+    else if(id==='relief')p['color-relief-color']=['interpolate',['linear'],['elevation'],1100,'#ececef',1650,'#dfe9d4',2650,'#c6dcb4',3350,'#b9b1a2',3850,'#e4e0d8',4450,'#ffffff'];
+    else if(['park','green','pitches','cemetery'].includes(id))p['fill-color']='#c3e3a6';
+    else if(id==='institutions')p['fill-color']='#f3ecdc';
+    else if(id==='medical')p['fill-color']='#f6e3e6';
+    else if(id==='water')p['fill-color']='#9fd2f0';
+    else if(id==='rivers')p['line-color']='#9fd2f0';
+    else if(id==='squares')p['fill-color']='#f4f4f6';
+    else if(id.endsWith('-edge'))p['line-color']='#d9d9e0';
+    else if(id==='road-main-fill')p['line-color']='#ffffff';
+    else if(id==='road-mid-fill')p['line-color']='#ffffff';
+    else if(id==='road-minor-fill'||id==='road-service-fill')p['line-color']='#fbfbfc';
+    else if(id==='paths')p['line-color']='#e3eedb';
+    else if(id==='buildings'){p['fill-extrusion-color']=['match',['%',['+',['to-number',['id'],0],['floor',['*',['coalesce',['get','render_height'],6],7.3]]],6],0,pal[0],1,pal[1],2,pal[2],3,pal[3],4,pal[4],pal[5]];p['fill-extrusion-opacity']=.97;p['fill-extrusion-vertical-gradient']=true}
+    else if(l.type==='symbol'){p['text-color']='#7a7a86';p['text-halo-color']='#ffffff';p['text-halo-width']=2}
+    l.paint=p;
+    if(['poi','house-numbers'].includes(id))l.layout=Object.assign(l.layout||{},{visibility:'none'});
+  }
+  return s;
+}
+const START={center:[74.598,42.866],zoom:12.6,pitch:58,bearing:-18};
+const map=new maplibregl.Map(Object.assign({container:'map',style:clayStyle(),maxPitch:75,minZoom:10.5,maxBounds:[[74.2,42.6],[75.0,43.1]],attributionControl:{compact:true},canvasContextAttributes:{antialias:true}},START));
+const CITY_GROUND=(window.CITY_LEVEL||1100)*1.5;
+map.setCenterClampedToGround(false);map.setCenterElevation(CITY_GROUND);
+let mapReady=false;
+map.on('load',()=>{mapReady=true;$('status').remove();{const cc=map.getCanvasContainer();cc.appendChild($('haze'));cc.appendChild(document.querySelector('.snow'))}
+  map.addSource('tram',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'tram',type:'line',source:'tram',paint:{'line-color':'#ff4d8d','line-width':['interpolate',['linear'],['zoom'],11,3,16,10],'line-opacity':.95},layout:{'line-cap':'round'}});
+  const lbl=(map.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
+  map.addLayer({id:'traffic',type:'line',source:'omt','source-layer':'transportation',minzoom:10,
+    filter:['all',['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],['==',['geometry-type'],'LineString']],
+    layout:{'line-cap':'butt','line-join':'round'},
+    paint:{'line-color':'#2fc46d','line-width':['interpolate',['linear'],['zoom'],11,2,14,6,17,14],'line-opacity':.9,'line-dasharray':[0,4,3]}},lbl);
+  addLiveLayers();applyCity();syncMap(true)});
+// пробки: бегущий пунктир, чем хуже транспорт — тем медленнее и краснее
+const DASH=[[0,4,3],[0.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,0.5],[3,4,0],[0,0.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,0.5]];
+let dashI=0,dashT=0;
+function trafficTick(t){requestAnimationFrame(trafficTick);if(!mapReady||!map.getLayer('traffic'))return;const j=jam();const step=90+j*40;if(t-dashT<step)return;dashT=t;dashI=(dashI+1)%DASH.length;map.setPaintProperty('traffic','line-dasharray',DASH[dashI])}
+requestAnimationFrame(trafficTick);
+const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
+function smogK(){if(!S||S.phase==='intro')return 0;const air=S.st.air,w=seasonOf(S.turn)===0||seasonOf(S.turn)===3?1.15:.8;return Math.max(0,Math.min(1,(58-air)/45*w))}
+function applyCity(){if(!mapReady)return;const k=smogK();{const g=mix('#e2e5d8','#a6db80',Math.max(0,Math.min(1,(S.st.grn-20)/70)));['park','green'].forEach(id=>map.getLayer(id)&&map.setPaintProperty(id,'fill-color',g))}
+  map.setSky({'sky-color':mix('#cfe3f5','#1d1712',k),'horizon-color':mix('#eef3f8','#5b4c3c',k),'fog-color':mix('#eeeff3','#7d6e5c',k),'sky-horizon-blend':.5,'horizon-fog-blend':.6-k*.4,'fog-ground-blend':.8-k*.65});
+  const j=jam(),c=j>=8?'#e8344a':j>=6?'#ff8a1f':j>=4?'#ffc928':'#2fc46d';
+  if(map.getLayer('traffic'))map.setPaintProperty('traffic','line-color',['match',['get','class'],['secondary'],j>=6?mix(c,'#ffc928',.4):c,c]);}
+map.on('error',e=>{if(!mapReady&&$('status'))$('status').textContent='Карта не загрузилась. Проверьте интернет.'});
+function padding(){const sm=$('smogbox')&&!$('smogbox').hidden&&innerWidth<=900;return {left:0,right:0,top:sm?140:70,bottom:90}}
+let pins=[],bpins={},tagMk=null,lastFly='';
+function syncMap(force){
+  if(!mapReady)return;
+  pins.forEach(m=>m.remove());pins=[];
+  if(S.phase==='play'&&!S.showSum){
+    S.ev.forEach((id,i)=>{if(i<S.ei)return;const a=atOf(id);const el=document.createElement('div');el.className='flag'+(i===S.ei&&!S.res?' on':'')+(EVMAP[id].shock?' sh':'')+(EVMAP[id].crisis?' cr':'')+(EVMAP[id].hol?' hol':'');el.innerHTML=`<b><span>${i===S.ei&&!S.res?'!':i+1}</span></b><i></i>`;el.title=ev(id).t;
+      el.addEventListener('click',()=>{if(i===S.ei)fly(a,true)});
+      el.style.zIndex=i===S.ei?5:4;pins.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(a.slice(0,2)).addTo(map))});
+  }
+  if(tagMk){tagMk.remove();tagMk=null}
+  const cur=S.phase==='play'&&!S.res&&S.ei<S.ev.length&&!S.showSum?S.ev[S.ei]:null;
+  if(cur){const a=atOf(cur);const el=document.createElement('div');el.className='tag'+(EVMAP[cur].shock?' sh':'');el.innerHTML=`${EVMAP[cur].shock?'ЧП: ':''}${ev(cur).t}<small>${a[2]||''}</small>`;
+    tagMk=new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[34,-64]}).setLngLat(a.slice(0,2)).addTo(map);el.style.zIndex=6;
+    const key=S.turn+'-'+S.ei;if(key!==lastFly||force){lastFly=key;fly(a)}}
+  // стройки
+  for(const id of Object.keys(bpins))if(S.proj[id]==null){bpins[id].remove();delete bpins[id]}
+  for(const id in S.proj){const st=S.proj[id]===0?'done':'run';const old=bpins[id];if(old&&old._st===st&&old._m===S.proj[id])continue;if(old)old.remove();
+    const el=document.createElement('div');el.className='bub '+(st==='run'?'r':'g');el.innerHTML=`<em>${pIco(id)}</em>${SHORT[id]}${st==='run'?` · ${S.proj[id]} мес.`:' ✓'}`;
+    const m=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(PAT[id]).addTo(map);m._st=st;m._m=S.proj[id];bpins[id]=m}
+  syncDistricts();
+  const tram=S.proj.tram===0?[[74.53,42.8775],[74.565,42.8770],[74.590,42.8775],[74.612,42.8768],[74.640,42.8770],[74.675,42.8765]]:null;
+  map.getSource('tram')?.setData({type:'FeatureCollection',features:tram?[{type:'Feature',geometry:{type:'LineString',coordinates:tram}}]:[]});
+}
+function fly(a,zoomIn){map.setPadding(padding());map.flyTo({center:a.slice(0,2),zoom:zoomIn?16:15,pitch:60,bearing:map.getBearing()+(zoomIn?0:20),duration:2200,essential:true})}
+addEventListener('resize',()=>map.setPadding(padding()));
+
+// ---------- интерфейс ----------
+const fmt=n=>(n>0?'+':'')+n;
+function jam(){if(!S||S.phase==='intro')return 3;const s=seasonOf(S.turn);return Math.max(1,Math.min(10,Math.round(10-S.st.trn/10+(s===3?1:0)+(s===0?1:0)-(s===2?1:0))))}
+const ICN=Object.assign({},ICON,{money:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>'});
+const ico=k=>`<svg class="i" viewBox="0 0 24 24">${ICN[k]||''}</svg>`;
+const colOf=v=>v<30?'var(--bad)':v<55?'var(--warn)':'var(--good)';
+function fxHTML(o){const a=[];if(o.c>0)a.push(`<span class="dn">${ico('money')}−${o.c}</span>`);if(o.c<0)a.push(`<span class="up">${ico('money')}+${-o.c}</span>`);
+  if(o.act==='gamble')a.push('<span class="dn" title="Может не получиться">50/50</span>');if(o.act&&o.act.startsWith('cancel'))a.push('<span class="dn">проект закрыт</span>');if(o.act==='delay2')a.push('<span class="dn">+4 мес. стройки</span>');
+  if(o.sev)a.push(`<span class="${o.sev<0?'up':'dn'}" title="Угроза кризиса">угроза ${o.sev<0?'−'+(-o.sev):'+'+o.sev}</span>`);
+  for(const k of KEYS){const v=o.fx[k]&&scl(o.fx[k]);if(v)a.push(`<span class="${v>0?'up':'dn'}" title="${NAME[k]}">${ico(k)}${v>0?'+':'−'}${Math.abs(v)}</span>`)}return a.join('')}
+function lfxHTML(o){const a=[];if(o.c>0)a.push(`<span class="dn">${ico('money')}−${o.c}</span>`);for(const k of KEYS){const v=o.fx[k]&&lscl(o.fx[k]);if(v)a.push(`<span class="${v>0?'up':'dn'}">${ico(k)}${v>0?'+':'−'}${Math.abs(v)}</span>`)}return a.join('')}
+function chips(fx){return KEYS.filter(k=>fx&&fx[k]).map(k=>`<span class="${fx[k]>0?'up':'dn'}">${ico(k)}${fx[k]>0?'+':'−'}${Math.abs(fx[k])}</span>`).join('')}
+function dlChips(dl){return dl.map(([k,v])=>`<span class="${v>0?'up':'dn'}">${ico(k)} ${NAME[k]} ${fmt(v)}</span>`).join('')}
+function eventHTML(e,isShock){const a=atOf(e.id),C=e.crisis&&CRMAP[e.crisis];
+  return `${isShock?'<div class="zap"><span>ЧП</span><div class="timer"><i id="tbar"></i></div><b id="tsec">30</b></div>':''}${C?`<div class="crhead">${cIco(C.id)}${C.n} · этап ${e.stage+1} из ${C.st.length}<div class="crbar"><i style="width:${S.cr?S.cr.sev:0}%"></i></div><small>Угроза ${S.cr?S.cr.sev:0}%. Снизьте её до нуля, пока не кончилось время.</small></div>`:''}
+    ${e.hol?`<div class="festhead">${ico('party')}Праздник в городе</div>`:''}<span class="k"><i>${S.ei+1}</i>${C?a[2]:e.hol?(a[2]||'Бишкек'):e.chain&&!e.shock?'Последствия прошлого решения':(a[2]||'Бишкек')}</span>
+    <h2>${e.t}</h2><p>${e.d}</p><div style="display:flex;flex-direction:column;gap:8px">${e.o.map((o,i)=>`<button class="opt" data-o="${i}"><b>${o.t}</b><span class="fx">${fxHTML(o)}</span></button>`).join('')}</div>`}
+function curShock(){const cur=S.phase==='play'&&!S.showSum&&!S.res&&S.ei<S.ev.length?S.ev[S.ei]:null;return cur&&EVMAP[cur].shock?cur:null}
+function rightHTML(){
+  if(S.phase==='end')return `<section class="dec"><span class="k">Срок окончен</span><h2>${S.end.title}</h2><p>Оценка ${S.end.score} из 100</p><div><button class="btn acc" id="bAgain2">Новый срок</button></div></section>`;
+  if(S.phase!=='play')return `<section class="dec"><span class="k">Добро пожаловать</span><h2>Город ждёт нового мэра</h2><p>Нажмите «Начать игру».</p></section>`;
+  if(S.res){const r=S.res;return `<section class="dec">${r.crisisEnd?`<div class="win">${r.crisisEnd} преодолён</div>`:''}<span class="k">${r.shock?'ЧП · решение принято':'Решение принято'}</span><p style="font-size:16px;color:var(--ink)">${r.n}</p>
+    <div class="res">${dlChips(r.dl)}</div>${r.dist?`<p class="mute" style="font-size:13px;margin:10px 0 0">Настроение района «${r.dist}» ${r.dl.reduce((a,[k,v])=>a+(k==='money'?0:v),0)>=0?'улучшилось':'ухудшилось'}.</p>`:''}<div style="margin-top:14px"><button class="btn" id="bNext">Дальше</button></div>${r.rx&&r.rx.length?`<div class="nws"><small>Реакция в СМИ и соцсетях</small>${newsHTML(r.rx)}</div>`:''}</section>`}
+  if(curShock())return `<section class="dec wait"><div class="pulse">!</div><h2>Чрезвычайное происшествие</h2><p>Примите решение в окне ЧП. На раздумья 30 секунд.</p></section>`;
+  if(S.ei<S.ev.length)return `<section class="dec">${eventHTML(ev(S.ev[S.ei]),false)}</section>`;
+  const n=PR.filter(p=>S.proj[p.id]==null&&S.money>=p.c).length,last=S.turn===TURNS-1,ml=(S.inbox||[]).length;
+  return `<section class="dec"><span class="k">${MONTH[S.turn%12]} ${yearOf(S.turn)} · все решения приняты</span><h2>${ml?`Вас ждут ${ml} ${ml===1?'обращение':ml<5?'обращения':'обращений'}`:n?'Можно запустить большой проект':'Месяц позади'}</h2>
+    <p>${ml?'Жители ждут ответа. Если долго молчать, доверие упадёт. ':''}${n?`Денег хватает на ${n} ${n===1?'большой проект':n<5?'больших проекта':'больших проектов'}.`:''}</p>
+    <div class="btns">${ml?'<button class="btn ghost" data-go="mail">Открыть обращения</button>':''}${n?'<button class="btn ghost" data-go="proj">Большие проекты</button>':''}<button class="btn acc" id="bEnd">${last?'Завершить срок':'Следующий месяц'}</button></div></section>`;
+}
+function statsHTML(){return `<h3>Состояние города</h3><p class="lead">Чем выше, тем лучше. Ниже 30 — опасная зона.</p>`+KEYS.map(k=>{const v=S.st[k],c=colOf(v);return `<div class="m${v<30?' low':''}" id="s-${k}"><span class="ic" style="color:${c}">${ico(k)}</span><b>${NAME[k]}</b><span class="v" style="color:${c}">${v}</span><small>${HINT[k]}</small><div class="bar"><i style="width:${v}%;background:${c}"></i></div><em class="pv"></em></div>`}).join('')+distHTML()+achHTML()}
+function projsHTML(){const can=S.phase==='play';
+  return `<h3>Большие проекты</h3><p class="lead">Строятся несколько месяцев, а после открытия работают на город постоянно.</p>`+PR.map(p=>{const v=S.proj[p.id],af=S.money>=p.c,mo=p.q*3;
+    const r=v===0?'<span class="st up">Работает</span>':v>0?`<span class="st w">ещё ${v} мес.</span>`:`<button data-p="${p.id}" ${!can||!af?'disabled':''}>${p.c} млн</button>`;
+    const crs=p.cr?Object.keys(p.cr).map(id=>`<span class="up">${CRMAP[id].n} слабее</span>`).join(''):'';
+    const prog=v>0?`<div class="pbar"><i style="width:${Math.round((1-v/mo)*100)}%"></i></div>`:'';
+    return `<div class="pj ${v===0?'done':v>0?'run':''}"><span class="pe">${pIco(p.id)}</span><div class="pt"><b>${p.n}</b><small>${p.d}</small></div>
+      <div class="ben"><span class="lbl">После открытия:</span>${chips(p.fx)}${p.m?`<span class="lbl">и каждые 3 мес.</span>${chips(p.m)}`:''}${crs}${p.anti?'<span class="up">меньше взяток</span>':''}</div>${prog}<div class="pf"><span class="lbl">${v===0?'Открыт и работает':v>0?'Идёт стройка':`Строится ${mo} мес.`}</span>${r}</div></div>`}).join('')}
+const AVC=['#0a64ad','#7c5cd6','#1f9d55','#e08a00','#c2417a','#2b8a9e'];
+const KTAG={silly:['Идея','#f0eefb','#6b55c9'],small:['Бытовое','#eef4fb','#0a64ad'],serious:['Важно','#fff3dc','#b06a00'],urgent:['Срочно','#e5384f','#fff']};
+function mailHTML(){const L=(S.inbox||[]);let h=`<h3>Обращения жителей</h3><p class="lead">Жители пишут мэру обо всём: от странных идей до срочных бед. Если не отвечать, они разочаруются.</p>`;
+  if(S.lastAns&&LETMAP[S.lastAns.id])h+=`<div class="ans"><b>Ответ отправлен.</b> ${S.lastAns.n}</div>`;
+  if(!L.length)return h+'<p class="mute" style="font-size:13px">Новых обращений нет.</p>';
+  return h+L.map(x=>{const l=LETMAP[x.id],tg=KTAG[l.k],ini=l.who.replace(/[^А-ЯЁA-Zа-яё ]/g,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase(),col=AVC[l.id.length%AVC.length];
+    const age=S.turn-x.t0,lim=l.k==='urgent'?1:3;
+    return `<div class="lt ${l.k}"><header><span class="av" style="background:${col}">${ini||'?'}</span><div><b>${l.who}</b><small>${l.at}${age?` · ждёт ${age} мес.`:' · новое'}${lim-age<=1&&l.k!=='silly'?' · скоро истечёт':''}</small></div><span class="tg" style="background:${tg[1]};color:${tg[2]}">${tg[0]}</span></header>
+    <p>${l.t}</p><div class="acts">${l.o.map((o,i)=>`<button data-l="${l.id}" data-i="${i}" ${S.phase!=='play'?'disabled':''}><span>${o.t}</span><span class="fx">${lfxHTML(o)}</span></button>`).join('')}</div></div>`}).join('')}
+function logHTML(){return `<h3>Журнал мэра</h3><p class="lead">Последние решения и события.</p>`+((S.log||[]).map(l=>`<div class="logi"><small>${l.w}</small>${l.t}</div>`).join('')||'<p class="mute" style="font-size:13px">Пока пусто.</p>')}
+let tab='stats';
+function tabHTML(){return tab==='proj'?projsHTML():tab==='mail'?mailHTML():tab==='team'?teamHTML():tab==='feed'||tab==='log'?feedHTML():statsHTML()}
+function tlHTML(){const cur=S.phase==='play'||S.phase==='end'?Math.min(S.turn,TURNS-1):-1,m=Math.max(cur,0)%12;
+  return ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'].map((x,i)=>`<span class="${cur<0?'':i<m?'p':i===m?'c':''}">${x}</span>`).join('')}
+function crHTML(){if(!S.cr||S.phase!=='play')return '';const c=CRMAP[S.cr.id];const lv=S.cr.sev>=70?'hi':'';
+  return `<span class="ce">${cIco(c.id)}</span><b>${c.n}</b><div class="crbar ${lv}"><i style="width:${S.cr.sev}%"></i></div><span>Угроза ${S.cr.sev}% · ${S.cr.left>0?'осталось '+S.cr.left+' мес.':'последний месяц'}</span>`}
+function dlgHTML(){
+  if(S.phase==='intro')return `<div class="hero"><img src="${$('gerb').src}" alt=""></div><h2>Вы — новый мэр Бишкека</h2><p>Смог, пробки, нет воды на окраинах. У вас 4 года — 48 месяцев.</p>
+    <p class="mute">Каждый месяц на карте появляются проблемы. Кризисы тянутся несколько месяцев, и решать их нужно шаг за шагом. Жители пишут вам обращения, а цветные пятна на карте показывают настроение районов. Подберите себе команду заместителей. Большие проекты строятся долго, но потом работают на город постоянно. И будьте готовы к ЧП.</p><div><button class="btn acc" id="bStart">Начать игру</button></div>`;
+  if(S.phase==='end'){const e=S.end;return `<div class="hero">${e.kind==='lose'?'😬':e.score>=65?'🏆':'🎖️'}</div><span class="mute">${e.kind==='lose'?'Срок прерван':'Итоги срока'}</span><h2>${e.title}</h2><p>${e.why}</p>
+    <div><span class="big">${e.score}</span> <span class="mute">из 100</span></div><p class="mute">Достижения: ${Object.keys(S.ach||{}).length} из ${ACH.length}</p><div class="btns"><button class="btn acc" id="bAgain">Новый срок</button><button class="btn ghost" id="bLook">Посмотреть на город</button></div>`}
+  if(S.showSum&&S.sum){const y=yearOf(S.turn),tot={};S.sum.lines.forEach(([,k,v])=>tot[k]=(tot[k]||0)+v);
+    const main=S.sum.lines.reduce((a,l)=>Math.abs(l[2])>Math.abs(a[2])?l:a,['',null,0]);const op=(S.sum.opened||[]).map(id=>PRMAP[id]);
+    return `<span class="mute">Месяц ${S.turn+1} из ${TURNS}</span><h2>${MONTH[S.turn%12]} ${y}</h2>
+    ${op.map(p=>`<div class="opened"><span class="pe">${pIco(p.id)}</span><div><b>Открыт: ${p.n}</b><div class="sum">${chips(p.fx)}${p.m?'<span class="mute" style="background:none">и каждые 3 мес.</span>'+chips(p.m):''}</div></div></div>`).join('')}
+    ${(S.sum.notes||[]).map(n=>`<p class="note">${n}</p>`).join('')}${!op.length&&main[1]?`<p>${main[0]}.</p>`:''}
+    <div class="sum">${Object.entries(tot).filter(([,v])=>v).map(([k,v],i)=>`<span class="${v>0?'up':'dn'}" style="animation-delay:${i*.05}s">${ico(k)} ${NAME[k]} ${fmt(v)}</span>`).join('')}<span class="up">${ico('money')} +${S.sum.inc}</span></div>
+    <div><button class="btn acc" id="bGo">Продолжить</button></div>`}
+  return '';
+}
+let lookAt=false,shown={money:null,tru:null},smogClosed='';
+function count(el,from,to,suf=''){if(from==null||from===to||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=to+suf;return}
+  const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/700),e=1-(1-k)**3;el.textContent=Math.round(from+(to-from)*e)+suf;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function render(){
+  const st=S.st,y=yearOf(S.turn),s=seasonOf(S.turn),play=S.phase==='play';
+  document.body.dataset.s=play?s:'';
+  $('when').textContent=S.phase==='intro'?'Стратегия о городе':`Год ${Math.floor(S.turn/12)+1} из 4 · месяц ${Math.min(S.turn+1,TURNS)} из ${TURNS}`;
+  $('mWhere').textContent=S.phase==='intro'?'Бишкек':`${SEASON[s]} · ${MONTH[S.turn%12]} ${y}`;
+  $('crisis').innerHTML=crHTML();$('crisis').hidden=!(S.cr&&play);
+  count($('kMoney'),shown.money,S.money);shown.money=S.money;$('kMoney').className=S.money<0?'neg':'';
+  count($('kTrust'),shown.tru,st.tru,'%');shown.tru=st.tru;$('kTrust').style.color=colOf(st.tru);
+  const sk=smogK();$('haze').style.setProperty('--haze',(sk*.9).toFixed(2));
+  $('smogtag').hidden=sk<.35;{const aq=Math.round(sk>.75?250+sk*150:120+sk*170),key=Math.floor(S.turn)+'|'+(sk>.75?2:1);$('smogbox').hidden=sk<.35||!play||smogClosed===key;
+    $('smogbox').dataset.key=key;$('smogbox').innerHTML=`<div class="aq" style="background:${sk>.75?'#7a1a2a':'#7a4a1a'}">${aq}<small>AQI</small></div><div><b>${sk>.75?'Над городом чёрный смог':'Над городом смог'}</b><span>Тёмная дымка на карте — это грязный воздух${sk>.75?', дышать опасно':''}. Поднимайте показатель «Воздух» (сейчас ${st.air}), и небо очистится.</span></div><button id="bSmogX" aria-label="Скрыть">×</button>`}$('smogtag').textContent=sk>.75?'Чёрное небо · AQI '+Math.round(250+sk*150):'Смог · AQI '+Math.round(120+sk*170);
+  const j=jam();$('jamchip').hidden=!play;$('jamchip').innerHTML=`<span class="dot" style="background:${j>=8?'#e5384f':j>=6?'#f07a1a':j>=4?'#f0b400':'#1f9d55'}"></span>Пробки ${j} балл${j===1?'':j<5?'а':'ов'}`;
+  applyCity();
+  const sh=curShock();
+  const rk=S.phase+'|'+S.turn+'|'+S.ei+'|'+!!S.res+'|'+!!sh+'|'+S.showSum;if($('right').dataset.k!==rk){$('right').innerHTML=rightHTML();$('right').dataset.k=rk;$('right').scrollTop=0}
+  $('shockwin').hidden=!sh;if(sh){const k='s'+rk;if($('shockcard').dataset.k!==k){$('shockcard').innerHTML=`<div class="dec" style="width:100%">${eventHTML(ev(sh),true)}</div>`;$('shockcard').dataset.k=k}}else{$('shockcard').innerHTML='';$('shockcard').dataset.k=''}
+  const sc=$('tabc').scrollTop;$('tabc').innerHTML=tabHTML();$('tabc').scrollTop=sc;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('tl').innerHTML=tlHTML();
+  const n=PR.filter(p=>S.proj[p.id]==null&&S.money>=p.c).length;$('projN').textContent=play&&n?n:'';
+  const ml=(S.inbox||[]).length;$('mailN').textContent=play&&ml?ml:'';$('mailN').className=(S.inbox||[]).some(x=>LETMAP[x.id].k==='urgent')?'hot':'';
+  const show=S.phase==='intro'||(S.phase==='end'&&!lookAt)||(play&&S.showSum);
+  $('over').hidden=!show;if(show){const h=dlgHTML();if($('dlg').dataset.h!==h){$('dlg').innerHTML=h;$('dlg').dataset.h=h}}else{$('dlg').innerHTML='';$('dlg').dataset.h=''}
+  {const H=play&&HOL.find(h=>h.m===S.turn%12);$('festchip').hidden=!H;if(H)$('festchip').innerHTML=ico('party')+' '+H.t.split(':')[0].replace(/^\d+ \S+ ?/,'')}
+  checkAch();syncMap();save();shockCheck();
+}
+function floats(dl){dl.forEach(([k,v],i)=>{const el=k==='money'?$('kMoney'):k==='tru'?$('kTrust'):$('s-'+k);if(!el)return;const r=el.getBoundingClientRect();if(!r.width)return;
+  const f=document.createElement('span');f.className='float';f.textContent=fmt(v);f.style.color=v>0?'#1f9d55':'#e5384f';f.style.left=(r.left+r.width/2-14)+'px';f.style.top=(r.top-6)+'px';f.style.animationDelay=i*.08+'s';document.body.appendChild(f);setTimeout(()=>f.remove(),1700)})}
+function preview(o){for(const k of KEYS){const el=$('s-'+k);if(!el)continue;const v=o&&o.fx[k]&&scl(o.fx[k]);el.classList.toggle('pvon',!!v);
+  if(v){const pv=el.querySelector('.pv');pv.textContent=fmt(v);pv.style.color=v>0?'var(--good)':'var(--bad)'}}}
+let alarmKey='',tmr=null,actx=null;
+function siren(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sawtooth';
+  for(let i=0;i<4;i++){o.frequency.setValueAtTime(620,t+i*.45);o.frequency.linearRampToValueAtTime(980,t+i*.45+.4)}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.05);g.gain.setValueAtTime(.05,t+1.7);g.gain.linearRampToValueAtTime(0,t+1.85);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+1.9)}catch(e){}}
+function stopT(){if(tmr){clearInterval(tmr);tmr=null}}
+function shockCheck(){const cur=curShock();
+  if(!cur){stopT();return}
+  const key=S.turn+'-'+S.ei+'-'+cur;if(alarmKey===key)return;alarmKey=key;stopT();
+  const e=ev(cur);$('alarmT').textContent=e.t;$('alarm').hidden=false;document.body.classList.add('shake');siren();
+  setTimeout(()=>{$('alarm').hidden=true;document.body.classList.remove('shake')},2300);
+  const end=Date.now()+2300+30000;
+  tmr=setInterval(()=>{const left=Math.max(0,end-Date.now()),sec=Math.ceil(Math.min(30000,left)/1000);
+    const b=$('tbar'),s=$('tsec');if(b)b.style.width=(Math.min(30000,left)/300)+'%';if(s)s.textContent=sec;
+    const z=document.querySelector('.zap');if(z)z.classList.toggle('urgent',sec<=10);
+    if(left<=0){stopT();if(S.res||S.ev[S.ei]!==cur)return;const E=ev(cur);let w=0,wv=1e9;E.o.forEach((o,i)=>{const v=Object.values(o.fx).reduce((a,b)=>a+b,0)-o.c/20+(o.act&&o.act.startsWith('cancel')?-5:0);if(v<wv){wv=v;w=i}});preview(null);choose(w,true)}},250)}
+function newGame(){S=fresh();S.phase='play';lookAt=false;tab='stats';startQuarter();render()}
+function goTab(t){tab=t;render();if(innerWidth<=900)document.querySelector('.left').scrollIntoView({behavior:'smooth'})}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.tab){tab=b.dataset.tab;$('tabc').scrollTop=0;return render()}
+  if(b.dataset.go)return goTab(b.dataset.go);
+  if(b.dataset.o!=null){preview(null);stopT();return choose(+b.dataset.o)}
+  if(b.dataset.l){return answer(b.dataset.l,+b.dataset.i)}
+  if(b.dataset.swap){pickRole=b.dataset.swap;return render()}
+  if(b.dataset.hire!=null){if(!b.dataset.hire){pickRole=null;return render()}return hire(b.dataset.hire)}
+  if(b.dataset.dist){const d=DIST.find(x=>x.id===b.dataset.dist);if(d&&mapReady)fly(d.at);return}
+  if(b.dataset.p){const p=PRMAP[b.dataset.p];if(S.money>=p.c){S.money-=p.c;S.proj[p.id]=p.q*3;log('Запущен проект: '+p.n);sfx('open');news({kind:'team',src:'Пресс-служба мэрии',text:'Стартовал большой проект: '+p.n});render();floats([['money',-p.c]]);if(mapReady)map.flyTo({center:PAT[p.id],zoom:14.5,duration:1800})}return}
+  switch(b.id){
+    case 'bMusic':return setMusic(!mus);
+    case 'bSmogX':smogClosed=$('smogbox').dataset.key;return render();
+    case 'bNext':return next();
+    case 'bEnd':map.flyTo(Object.assign({duration:2000},START));return endQuarter();
+    case 'bGo':S.showSum=false;return render();
+    case 'bStart':return newGame();
+    case 'bAgain':case 'bAgain2':return newGame();
+    case 'bLook':lookAt=true;map.flyTo(Object.assign({duration:2000},START));return render();
+  }
+});
+const opt=e=>{const b=e.target.closest&&e.target.closest('.opt');if(!b||S.phase!=='play'||S.ei>=S.ev.length)return null;return ev(S.ev[S.ei]).o[+b.dataset.o]};
+['right','shockcard'].forEach(id=>{$(id).addEventListener('mouseover',e=>preview(opt(e)));$(id).addEventListener('mouseleave',()=>preview(null))});
+$('crisis').addEventListener('click',()=>{if(S.cr&&mapReady){const c=CRMAP[S.cr.id];map.flyTo({center:c.at.slice(0,2),zoom:14,duration:1600})}});
+// ===== Районы и живая карта =====
+const DIST=[
+ {id:'center',n:'Центр',at:[74.604,42.874],k:['ord','trn','air']},
+ {id:'djal',n:'Джал',at:[74.583,42.834],k:['trn','grn','ord']},
+ {id:'south',n:'Южные мкр',at:[74.624,42.829],k:['grn','trn','air']},
+ {id:'vostok',n:'Восток-5',at:[74.657,42.843],k:['utl','trn','air']},
+ {id:'tunguch',n:'Тунгуч',at:[74.641,42.861],k:['utl','grn','ord']},
+ {id:'alamedin',n:'Аламедин-1',at:[74.641,42.893],k:['utl','ord','trn']},
+ {id:'akorda',n:'Ак-Ордо',at:[74.506,42.885],k:['utl','air','ord']},
+ {id:'archa',n:'Арча-Бешик',at:[74.538,42.905],k:['utl','air','trn']},
+ {id:'kelechek',n:'Келечек',at:[74.566,42.928],k:['utl','air','ord']},
+ {id:'dordoi',n:'Дордой',at:[74.616,42.934],k:['ord','trn','air']},
+ {id:'west',n:'Западный',at:[74.546,42.866],k:['trn','air','utl']}];
+function dMood(d){const v=d.k.reduce((a,k)=>a+S.st[k],0)/d.k.length;return clamp(v*.75+S.st.tru*.25+((S.dm||{})[d.id]||0))}
+function nearD(a){let b=null,bd=1e9;for(const d of DIST){const x=(d.at[0]-a[0])*.73,y=d.at[1]-a[1],dd=x*x+y*y;if(dd<bd){bd=dd;b=d}}return bd<.0012?b:null}
+const moodCol=v=>v<35?'#e5384f':v<55?'#f0a020':'#2fb36a';
+const moodFace=v=>v<35?'☹':v<55?'😐':'🙂';
+function distGeo(){return{type:'FeatureCollection',features:DIST.map(d=>({type:'Feature',properties:{c:moodCol(dMood(d))},geometry:{type:'Point',coordinates:d.at}}))}}
+let dmk=[];
+function syncDistricts(){if(!mapReady)return;map.getSource('dist')?.setData(distGeo());
+  if(!dmk.length)dmk=DIST.map(d=>{const el=document.createElement('div');el.className='dlab';return new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(d.at).addTo(map)});
+  DIST.forEach((d,i)=>{const v=dMood(d),el=dmk[i].getElement();el.innerHTML=`<i style="background:${moodCol(v)}"></i>${d.n}<b>${v}</b>`;el.title='Настроение района: '+v+' из 100'})}
+function zoomCls(){$('map').classList.toggle('zin',map.getZoom()>=13.6)}
+// автобусы по реальным дорогам
+let segs=[],segV=[],buses=[],busT=0;
+function loadSegs(){try{const f=map.querySourceFeatures('omt',{sourceLayer:'transportation',filter:['match',['get','class'],['primary','secondary','trunk'],true,false]});
+  const out=[];for(const x of f){const g=x.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const c of ls){if(c.length<2)continue;let L=0;for(let i=1;i<c.length;i++){const dx=(c[i][0]-c[i-1][0])*.73,dy=c[i][1]-c[i-1][1];L+=Math.hypot(dx,dy)}if(L>.002)out.push({c,L})}}
+  if(out.length>20){segs=out;try{const C=map.getCenter(),z=map.getZoom(),r=z>=14?.012:z>=13?.025:.05;const v=out.filter(x=>x.c.some(c=>Math.abs(c[0]-C.lng)*.73<r&&Math.abs(c[1]-C.lat)<r));segV=v.length>6?v:out}catch(e){segV=out}}}catch(e){}}
+function busN(){if(!S||S.phase==='intro')return 8;return 14+Math.round(S.st.trn/4)+(done('bus')?14:0)+(done('brt')?6:0)+(done('ebus')?8:0)}
+function busKind(i){const a=done('bus')?14:0,b=done('ebus')?8:0;return i<b?'e':i<b+a?'b':'m'}
+function spawnBus(i){const L=segV.length?segV:segs,s=L[Math.floor(Math.random()*L.length)];return{s,p:Math.random()*s.L,dir:Math.random()<.5?1:-1,k:busKind(i)}}
+function posOn(b){const c=b.s.c;let p=b.p;for(let i=1;i<c.length;i++){const dx=(c[i][0]-c[i-1][0])*.73,dy=c[i][1]-c[i-1][1],l=Math.hypot(dx,dy);if(p<=l||i===c.length-1){const k=l?Math.min(1,p/l):0;return[c[i-1][0]+(c[i][0]-c[i-1][0])*k,c[i-1][1]+(c[i][1]-c[i-1][1])*k]}p-=l}return c[0]}
+function busTick(t){requestAnimationFrame(busTick);if(!mapReady||!map.getSource('bus')||t-busT<70)return;const dt=Math.min(200,t-busT);busT=t;
+  if(!segs.length){if(Math.random()<.05)loadSegs();return}
+  const n=busN();while(buses.length<n)buses.push(spawnBus(buses.length));if(buses.length>n)buses.length=n;
+  const v=.0000016*(12-jam())*dt;
+  for(let i=0;i<buses.length;i++){const b=buses[i];b.k=busKind(i);b.p+=v*b.dir;if(b.p<0||b.p>b.s.L)buses[i]=spawnBus(i)}
+  map.getSource('bus').setData({type:'FeatureCollection',features:buses.map(b=>({type:'Feature',properties:{k:b.k},geometry:{type:'Point',coordinates:posOn(b)}}))})}
+requestAnimationFrame(busTick);
+function addLiveLayers(){
+  const bld=(map.getStyle().layers.find(l=>l.id==='buildings')||{}).id;
+  map.addSource('dist',{type:'geojson',data:distGeo()});
+  map.addLayer({id:'dist',type:'circle',source:'dist',paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['exponential',2],['zoom'],10,13,16,840],'circle-blur':.6,'circle-opacity':['interpolate',['linear'],['zoom'],11,.5,15,.25],'circle-pitch-alignment':'map'}},bld);
+  map.addSource('bus',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'bus',type:'circle',source:'bus',paint:{'circle-color':['match',['get','k'],'e','#1f9d55','b','#0a64ad','#ffb400'],'circle-radius':['interpolate',['linear'],['zoom'],11,3.2,14,6,17,10],'circle-stroke-color':'#fff','circle-stroke-width':['interpolate',['linear'],['zoom'],11,1,16,2]}});
+  map.on('moveend',()=>{loadSegs();zoomCls();buses=[]});map.on('zoom',zoomCls);map.once('idle',()=>{loadSegs();zoomCls()});
+  syncDistricts()}
+// ===== Лента новостей =====
+const MEDIA=['Вечерний Бишкек','Городской портал','Бишкек Live','Ала-Тоо Пресс','Канал «Столица»'];
+const NICK=['Айгерим','Бакыт','Нурлан','Света','Эрмек','Жыпар','Тимур','Асель','Дима','Чынара','Улан','Алия','Максат','Гульнара','Кубан','Самат','Оля','Бектур','Динара','Азиз'];
+const HEAD={
+ air:{u:['Воздух в столице стал чище: мониторы перестали краснеть','Мэрия взялась за смог, и это видно по датчикам','Экологи: «Первый шаг в правильную сторону»'],d:['Смог усиливается: экологи бьют тревогу','Решение мэрии ударит по воздуху, считают эксперты','AQI снова за 200: город в дымке']},
+ trn:{u:['Пробки стали короче: водители заметили разницу','Транспортная реформа даёт первые результаты','Автобусы ходят чаще, жалоб меньше'],d:['Город встал: пробки до 10 баллов','Транспорт: решение мэрии раскритиковали водители','Маршрутки битком, автобусов не хватает']},
+ utl:{u:['Коммунальщики отчитались: аварий стало меньше','Вода и тепло: мэрия навела порядок','В микрорайонах наконец-то есть горячая вода'],d:['Аварии на сетях: жители без воды и тепла','Трубы старые, денег нет: эксперты о решении мэрии','Коммуналка трещит по швам']},
+ ord:{u:['Мэрия навела порядок в застройке','Незаконные киоски снесли, тротуары свободны','Город стал аккуратнее, отмечают горожане'],d:['Застройщики хозяйничают в городе','Хаос на улицах: где муниципальная полиция?','Беспорядок в центре: жители жалуются']},
+ grn:{u:['Город зеленеет: высажены новые деревья','Новые скверы появятся в микрорайонах','Экоактивисты поддержали мэрию'],d:['Вырубки продолжаются: город теряет деревья','Зелени всё меньше: активисты вышли с плакатами','Скверы под застройку? Горожане против']},
+ tru:{u:['Рейтинг мэра растёт','Горожане поддержали решение мэрии','Мэр нашёл общий язык с жителями'],d:['Рейтинг мэра падает','Горожане недовольны решением мэрии','Соцсети взорвались критикой мэра']}};
+const COM={
+ air:{u:['Наконец-то видно горы! 🏔','Ребёнок перестал кашлять, спасибо','Посмотрим, надолго ли'],d:['Опять дышать нечем 😷','Мэр сам в маске ходит?','Уезжаем к родне в Чолпон-Ату, тут невозможно']},
+ trn:{u:['Сегодня доехал до работы за 20 минут, не верю','Автобус пришёл по расписанию. Это вообще Бишкек?','Хоть что-то сдвинулось'],d:['Стою на Ахунбаева уже час','Маршрутку ждал 40 минут, пешком быстрее','Кто вообще это придумал?']},
+ utl:{u:['Горячая вода есть, всем хорошей ночи 🛁','Наконец-то трубы поменяли','Тепло в квартире, спасибо'],d:['Третий день без воды, носим вёдрами','Батареи холодные, ребёнок болеет','Опять авария на Востоке-5']},
+ ord:{u:['Тротуар свободен, можно с коляской гулять','Давно пора было','Правильно, пусть по закону строят'],d:['Сосед строит пятый этаж без разрешения, всем всё равно','А где порядок-то?','Как всегда, для своих закон не писан']},
+ grn:{u:['Деревья — это лучшее, что можно сделать','Пусть поливают их ещё, а не только сажают','Мой двор теперь зелёный 🌳'],d:['Опять пилят деревья под стройку','Скоро город будет одним бетоном','Летом в тени негде спрятаться']},
+ tru:{u:['Нормальный мэр, работает','Первый раз голосовал бы за такого, если бы выбирали','Респект мэрии'],d:['Отставку! 😡','Обещали одно, делают другое','Мэр, вы вообще в городе живёте?']},
+ money:{d:['На что опять бюджет тратят?','Лучше бы пенсии подняли','Миллионы на ветер'],u:['Хоть деньги в казну вернули']}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function news(item){if(!S.news)S.news=[];item.t=S.turn;S.news.unshift(item);S.news=S.news.slice(0,40)}
+function react(e,dl,o){const st=dl.filter(([k])=>k!=='money'&&k!=='tru');const main=st.length?st.reduce((a,b)=>Math.abs(b[1])>Math.abs(a[1])?b:a):dl.find(([k])=>k==='tru');
+  const out=[];const like=()=>Math.round(20+Math.random()*900);
+  if(e.shock)out.push({kind:'media',src:pick(MEDIA),text:'Скандал в мэрии: '+e.t.replace(/[«»]/g,'"'),likes:like()});
+  else if(e.hol){const tr=(dl.find(([k])=>k==='tru')||[0,0])[1];out.push({kind:'media',src:pick(MEDIA),text:e.t.split(':')[0]+': '+(tr<0?'горожане разочарованы праздником':tr>=4?'город гулял до ночи':'праздник прошёл спокойно'),likes:like()});const c=COM.tru[tr<0?'d':'u'];out.push({kind:'post',src:pick(NICK),text:tr<0?pick(['Даже праздник отменили, ну и мэр','Грустно, раньше было веселее']):pick(['Красиво было, спасибо! 🎉','Дети в восторге','Вот это я понимаю праздник']),likes:like()});out.slice(0,2).reverse().forEach(news);return out.slice(0,2)}
+  else if(main)out.push({kind:'media',src:pick(MEDIA),text:pick(HEAD[main[0]][main[1]>0?'u':'d']),likes:like()});
+  const used=new Set();const com=(k,s)=>{const a=COM[k]&&COM[k][s];if(!a)return;let t=pick(a),g=0;while(used.has(t)&&g++<5)t=pick(a);used.add(t);out.push({kind:'post',src:pick(NICK),text:t,likes:like()})};
+  if(main)com(main[0],main[1]>0?'u':'d');
+  const tr=dl.find(([k])=>k==='tru');if(tr)com('tru',tr[1]>0?'u':'d');
+  const m=dl.find(([k])=>k==='money');if(m&&m[1]<=-60)com('money','d');
+  if(out.length<3&&main)com(main[0],main[1]>0?'u':'d');
+  out.slice(0,3).reverse().forEach(news);return out.slice(0,3)}
+function newsHTML(list,small){return list.map(x=>x.kind==='media'?`<div class="nw media"><span class="src">${x.src}</span><b>${x.text}</b></div>`:x.kind==='team'?`<div class="nw team"><span class="src">${x.src}</span><b>${x.text}</b></div>`:`<div class="nw post"><span class="av" style="background:${AVC[x.src.length%AVC.length]}">${x.src[0]}</span><div><span class="src">${x.src}</span><p>${x.text}</p><small>♥ ${x.likes}</small></div></div>`).join('')}
+function feedHTML(){const N=S.news||[];return `<h3>Лента</h3><p class="lead">Что пишут СМИ и жители о ваших решениях.</p>${N.length?newsHTML(N):'<p class="mute" style="font-size:13px">Пока тихо. Примите первое решение.</p>'}
+  ${(S.log||[]).length?`<h3 style="margin-top:18px">Журнал мэра</h3>`+(S.log||[]).map(l=>`<div class="logi"><small>${l.w}</small>${l.t}</div>`).join(''):''}`}
+// ===== Команда =====
+const ROLES=[{id:'build',n:'Транспорт и стройка',h:'Чем сильнее, тем быстрее строятся большие проекты.'},{id:'house',n:'ЖКХ и экология',h:'Чем сильнее, тем медленнее растут кризисы.'},{id:'money',n:'Финансы',h:'Чем сильнее, тем больше доход казны.'}];
+const PEOPLE=[
+ {id:'p1',n:'Талант Осмонов',r:'build',h:.35,s:.9,d:'Строит очень быстро, но вокруг него всегда крутятся «свои» подрядчики.'},
+ {id:'p2',n:'Айнура Беишова',r:'build',h:.95,s:.5,d:'Честная до скрупулёзности. Каждую смету проверяет трижды, поэтому стройки идут медленно.'},
+ {id:'p3',n:'Руслан Ким',r:'build',h:.75,s:.75,d:'Инженер, строил BRT в Алматы. Требует нормальных зарплат для команды.'},
+ {id:'p4',n:'Бакыт Жумабеков',r:'house',h:.45,s:.8,d:'Знает каждую трубу в городе. И каждого, кто за неё платит.'},
+ {id:'p5',n:'Елена Пак',r:'house',h:.9,s:.6,d:'Эколог, бывшая активистка «Хочу дышать». Не терпит компромиссов.'},
+ {id:'p6',n:'Мирлан Сыдыков',r:'house',h:.7,s:.75,d:'Молодой технократ. Всё переводит в приложения и датчики.'},
+ {id:'p7',n:'Гульмира Асанова',r:'money',h:.95,s:.55,d:'Бывший аудитор Счётной палаты. Её боится весь аппарат.'},
+ {id:'p8',n:'Азамат Токтогулов',r:'money',h:.35,s:.9,d:'Умеет найти деньги где угодно. Лучше не спрашивать где.'},
+ {id:'p9',n:'Нурбек Алиев',r:'money',h:.7,s:.7,d:'Банкир, пришёл «послужить родному городу».'}];
+const PPL=Object.fromEntries(PEOPLE.map(p=>[p.id,p]));
+const dep=r=>PPL[(S.team||{})[r]]||PEOPLE.find(p=>p.r===r);
+function corrK(){const h=ROLES.reduce((a,r)=>a+dep(r.id).h,0)/3;return 1.7-h}
+const bar5=v=>{const n=Math.round(v*5);return '<span class="dots">'+[0,1,2,3,4].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')+'</span>'};
+let pickRole=null;
+function teamHTML(){const can=S.phase==='play';return `<h3>Команда мэра</h3><p class="lead">Заместители влияют на стройки, кризисы и казну. Нечестные работают быстро, но втягивают мэрию в скандалы.</p>`+ROLES.map(r=>{const p=dep(r.id),lock=(S.teamT||{})[r.id]===S.turn;
+  const cand=pickRole===r.id?PEOPLE.filter(x=>x.r===r.id&&x.id!==p.id):[];
+  return `<div class="dep"><span class="k">${r.n}</span><div class="who"><span class="av" style="background:${AVC[p.n.length%AVC.length]}">${p.n.split(' ').map(w=>w[0]).join('')}</span><div><b>${p.n}</b><small>${p.d}</small></div></div>
+   <div class="tr"><span>Хватка ${bar5(p.s)}</span><span>Честность ${bar5(p.h)}</span></div><p class="hint">${r.h}</p>
+   ${cand.length?`<div class="cand">${cand.map(c=>`<button data-hire="${c.id}"><b>${c.n}</b><small>${c.d}</small><span class="tr"><span>Хватка ${bar5(c.s)}</span><span>Честность ${bar5(c.h)}</span></span></button>`).join('')}<button class="ghost sm" data-hire="">Отмена</button></div>`
+   :`<button class="ghost sm" data-swap="${r.id}" ${!can||lock?'disabled':''}>${lock?'Уже меняли в этом месяце':'Заменить · 20 млн'}</button>`}</div>`}).join('')}
+function hire(pid){const c=PPL[pid],old=dep(c.r);if(S.money<20)return;S.money-=20;S.team[c.r]=pid;S.teamT[c.r]=S.turn;
+  if((S.scand||{})[old.id]!=null&&S.turn-S.scand[old.id]<=6){S.k.fireCorrupt=(S.k.fireCorrupt||0)+1;S.st.tru=clamp(S.st.tru+2)}
+  log(`Назначен заместитель (${ROLES.find(r=>r.id===c.r).n}): ${c.n}`);news({kind:'team',src:'Пресс-служба мэрии',text:`${old.n} покидает пост. Новый заместитель: ${c.n}.`});pickRole=null;sfx('ok');render()}
+function teamMonth(add,notes){if(!S.team)return;const b=dep('build'),m=dep('money');
+  const pb=(b.s-.6)*.7;for(const id in S.proj)if(S.proj[id]>1&&Math.random()<Math.abs(pb)){if(pb>0)S.proj[id]--;else S.proj[id]++}
+  for(const r of ROLES){const p=dep(r.id);if(Math.random()<(1-p.h)*.08){add('tru',-3,'Скандал с заместителем: '+p.n);S.money-=30;if(!S.scand)S.scand={};S.scand[p.id]=S.turn;
+    notes.push(`🕵️ Скандал: заместитель ${p.n} попался на сомнительной сделке. Подумайте о замене в разделе «Команда».`);log('Скандал: '+p.n);news({kind:'media',src:pick(MEDIA),text:`Журналисты нашли схему у заместителя мэра ${p.n}`,likes:Math.round(300+Math.random()*2000)})}}}
+const teamInc=()=>S.team?Math.round((dep('money').s-.6)*60):0;
+const teamCr=()=>S.team?Math.round((.6-dep('house').s)*10):0;
+// ===== Достижения =====
+const ACH=[
+ {id:'sky',n:'Чистое небо',d:'Воздух 70 и выше',ok:()=>S.st.air>=70},
+ {id:'flow',n:'Город без пробок',d:'Транспорт 70 и выше',ok:()=>S.st.trn>=70},
+ {id:'garden',n:'Город-сад',d:'Зелень 75 и выше',ok:()=>S.st.grn>=75},
+ {id:'pipes',n:'Вода в каждый дом',d:'Коммуналка 75 и выше',ok:()=>S.st.utl>=75},
+ {id:'love',n:'Народный мэр',d:'Доверие 80% и выше',ok:()=>S.st.tru>=80},
+ {id:'builder',n:'Строитель',d:'Открыть 5 больших проектов',ok:()=>Object.values(S.proj).filter(v=>v===0).length>=5},
+ {id:'tramgo',n:'Трамвай пошёл',d:'Запустить трамвай',ok:()=>S.proj.tram===0},
+ {id:'crisis',n:'Антикризисный мэр',d:'Победить 3 кризиса',ok:()=>(S.k.crWin||0)>=3},
+ {id:'mail',n:'Слуга народа',d:'Ответить на 20 обращений',ok:()=>(S.k.ans||0)>=20},
+ {id:'clean',n:'Чистые руки',d:'Уволить заместителя после скандала',ok:()=>(S.k.fireCorrupt||0)>=1},
+ {id:'rich',n:'Полная казна',d:'Накопить 1500 млн',ok:()=>S.money>=1500},
+ {id:'chp',n:'Стальные нервы',d:'Пройти 5 ЧП',ok:()=>(S.k.shock||0)>=5},
+ {id:'happy',n:'Весь город доволен',d:'Все районы в зелёной зоне',ok:()=>DIST.every(d=>dMood(d)>=55)}];
+function checkAch(){if(S.phase!=='play')return;if(!S.ach)S.ach={};for(const a of ACH)if(S.ach[a.id]==null&&a.ok()){S.ach[a.id]=S.turn;toast(a);news({kind:'team',src:'Достижение',text:a.n+': '+a.d.toLowerCase()})}}
+let tq=[],tbusy=false;
+function toast(a){tq.push(a);if(!tbusy)nextToast()}
+function nextToast(){const a=tq.shift();if(!a){tbusy=false;return}tbusy=true;const el=document.createElement('div');el.className='toast';el.innerHTML=`<span class="cup">${ico('cup')}</span><div><small>Достижение</small><b>${a.n}</b><span>${a.d}</span></div>`;document.body.appendChild(el);sfx('ach');setTimeout(()=>el.classList.add('out'),3200);setTimeout(()=>{el.remove();nextToast()},3700)}
+function achHTML(){const n=Object.keys(S.ach||{}).length;return `<h3 style="margin-top:18px">Достижения · ${n} из ${ACH.length}</h3><div class="achs">${ACH.map(a=>`<div class="ach ${S.ach&&S.ach[a.id]!=null?'on':''}" title="${a.d}"><span>${ico('cup')}</span><b>${a.n}</b><small>${a.d}</small></div>`).join('')}</div>`}
+function distHTML(){const L=DIST.map(d=>[d,dMood(d)]).sort((a,b)=>a[1]-b[1]);return `<h3 style="margin-top:18px">Настроение районов</h3><p class="lead">Цветные пятна на карте. Зависят от показателей города и ваших решений в этих районах.</p><div class="dists">${L.map(([d,v])=>`<button class="dr" data-dist="${d.id}"><i style="background:${moodCol(v)}"></i><span>${d.n}</span><b style="color:${moodCol(v)}">${v}</b></button>`).join('')}</div>`}
+// ===== Звук =====
+let mus=localStorage.getItem('mayor-music')!=='off',mtm=null,mGain=null;
+function ac(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}
+function tone(f,t,d,v,type){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mGain||a.destination);o.start(t);o.stop(t+d+.05)}
+const SCALE=[220,246.9,277.2,329.6,370,440,493.9,554.4,659.3];
+function musicStep(){if(!mus)return;try{const a=ac(),t=a.currentTime+.05;if(!mGain){mGain=a.createGain();mGain.gain.value=.5;mGain.connect(a.destination)}
+  const r=Math.random();if(r<.75){const n=SCALE[Math.floor(Math.random()*SCALE.length)];tone(n,t,1.4,.035);if(Math.random()<.4)tone(n*1.5,t+.18,1,.02)}
+  if(Math.random()<.18)tone(SCALE[0]/2,t,3.5,.03,'sine')}catch(e){}}
+function setMusic(on){mus=on;localStorage.setItem('mayor-music',on?'on':'off');clearInterval(mtm);mtm=null;if(on){musicStep();mtm=setInterval(musicStep,620)}const b=$('bMusic');if(b){b.classList.toggle('off',!on);b.title=on?'Выключить музыку':'Включить музыку'}}
+function sfx(k){if(!mus)return;try{const t=ac().currentTime+.01;
+  if(k==='tap')tone(660,t,.12,.05);else if(k==='ok'){tone(523,t,.25,.05);tone(784,t+.08,.35,.05)}
+  else if(k==='ach'){[523,659,784,1046].forEach((f,i)=>tone(f,t+i*.09,.5,.06))}
+  else if(k==='open'){[392,523,659].forEach((f,i)=>tone(f,t+i*.07,.6,.05))}}catch(e){}}
+function confetti(){const c=['#0a64ad','#e5384f','#ffc928','#1f9d55','#7c5cd6'];for(let i=0;i<60;i++){const s=document.createElement('i');s.className='conf';s.style.left=(30+Math.random()*40)+'vw';s.style.background=c[i%5];s.style.setProperty('--x',(Math.random()*60-30)+'vw');s.style.animationDelay=Math.random()*.3+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2400)}}
+function migrate(){if(!S.news)S.news=[];if(!S.team)S.team={build:'p1',house:'p4',money:'p9'};if(!S.teamT)S.teamT={};if(!S.ach)S.ach={};if(!S.k)S.k={};if(!S.dm)S.dm={};if(!S.scand)S.scand={}}
+// ===== Иконки =====
+Object.assign(ICN,{
+ p_bus:ICON.trn,p_brt:'<rect x="5" y="3" width="16" height="14" rx="3"/><path d="M5 11h16M9 21v-4M17 21v-4M1 7h2M1 11h2"/>',p_ebus:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ p_tram:'<rect x="5" y="6" width="14" height="12" rx="3"/><path d="M5 12h14M9 3h6M12 3v3M8 21l1.5-3M16 21l-1.5-3"/>',
+ p_bikes:'<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l2 8h-6M14 5h3"/>',
+ p_storm:'<path d="M7 15a5 5 0 1 1 1.5-9.7A6 6 0 0 1 19 9a4 4 0 0 1-1 6z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+ p_osh:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',p_egov:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ p_monitors:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5M4 21h16"/>',
+ p_kinder:'<path d="M3 11l9-7 9 7v10H3z"/><path d="M12 19s-3-2-3-4a1.5 1.5 0 0 1 3-1 1.5 1.5 0 0 1 3 1c0 2-3 4-3 4z"/>',
+ p_seismic:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',p_roads100:'<path d="M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"/>',
+ p_solar:'<rect x="3" y="11" width="18" height="8" rx="1"/><path d="M9 11v8M15 11v8M3 15h18M12 3v3M5 6l1.5 1.5M19 6l-1.5 1.5"/>',
+ p_pumps:'<path d="M12 3s5 6 5 10a5 5 0 0 1-10 0c0-4 5-10 5-10z"/><path d="M12 11v5M10 13l2-2 2 2"/>',
+ p_gas:'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-11-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 9 6 12 6 15a6 6 0 0 0 6 6z"/><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.5 1.5-2.5 2.5-4.5 1 2 2.5 3 2.5 4.5A2.5 2.5 0 0 1 12 21z"/>',p_boil:'<path d="M3 21V11l6 4v-4l6 4V5h4v16zM3 21h18"/>',
+ p_parking:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>',
+ p_aryk:'<path d="M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+ p_water:'<path d="M4 9h9a3 3 0 0 1 3 3v2M4 6v6M8 9V5h4"/><path d="M16 18v.01M16 21v.01"/>',p_heat:'<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0z"/><path d="M12 9v6"/>',
+ p_waste:'<path d="M4 7h16M10 3h4M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',p_schools:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+ p_lights:'<rect x="8" y="2" width="8" height="18" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="11" r="1.5"/><circle cx="12" cy="15" r="1.5"/><path d="M12 20v2"/>',
+ p_parks:ICON.grn,cup:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>',
+ music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',party:'<path d="M4 20l5-14 9 9z"/><path d="M14 4v.01M18 7v.01M20 3v.01M15 9c1-2 3-3 5-3"/>'});
+const STC={air:'#7c5cd6',trn:'#0a64ad',utl:'#2b8a9e',ord:'#b06a00',grn:'#1f9d55',tru:'#c2417a'};
+const CRI={smogc:'air',trafc:'trn',waterc:'utl',heatc:'p_heat',floodc:'p_storm'};
+function pIco(id,big){const p=PRMAP[id];const k=p?Object.entries(p.fx).sort((a,b)=>b[1]-a[1])[0][0]:'ord';const c=STC[k]||'#0a64ad';return `<span class="pi${big?' big':''}" style="color:${c};background:${c}1c">${ico('p_'+id)}</span>`}
+function cIco(id){const c=CRMAP[id];const k=CRI[id]||'air';const col=STC[c.stat]||'#b06a00';return `<span class="pi" style="color:${col};background:${col}1c">${ico(k)}</span>`}
+
+S=loadLS()||fresh();if(S.phase==='play'&&!S.inbox)S.inbox=[];migrate();setMusic(mus);document.addEventListener('pointerdown',()=>{if(mus&&!mtm)setMusic(true)},{once:true});render();
+
+}
+</script>
+</body>
+</html>
